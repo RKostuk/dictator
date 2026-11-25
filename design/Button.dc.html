@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Button</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+</style>
+</helmet>
+<div style="width: 100%; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7">
+  <sc-if value="{{isLink}}" hint-placeholder-val="{{ true }}">
+    <a href="{{href}}" style="width: 100%; height: {{h}}px; box-sizing: border-box; padding: 0 16px; border-radius: {{r}}px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: {{fs}}px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{fg}}; background: {{bg}}; border: {{border}}; box-shadow: {{shadow}}; -webkit-backdrop-filter: {{bf}}; backdrop-filter: {{bf}}">{{label}}</a>
+  </sc-if>
+  <sc-if value="{{isButton}}" hint-placeholder-val="{{ false }}">
+    <button type="button" onClick="{{press}}" style="width: 100%; height: {{h}}px; box-sizing: border-box; padding: 0 16px; border-radius: {{r}}px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; font-size: {{fs}}px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{fg}}; background: {{bg}}; border: {{border}}; box-shadow: {{shadow}}; -webkit-backdrop-filter: {{bf}}; backdrop-filter: {{bf}}">{{label}}</button>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"label":{"editor":"text","default":"Продовжити"},"variant":{"editor":"enum","options":["filled","glass","plain"],"default":"filled"},"size":{"editor":"enum","options":["regular","small"],"default":"regular"},"href":{"editor":null},"onPress":{"editor":null},"$preview":{"width":300,"height":40}}'>
+var SLOVO_BUTTONS = {
+  filled: { bg: 'linear-gradient(180deg, #FFFFFF, #DCE1EA)', fg: '#111113', border: '1px solid rgba(255,255,255,0.55)', shadow: 'inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgba(0,0,0,0.12), 0 8px 22px rgba(0,0,0,0.45)', bf: 'none' },
+  glass: { bg: 'rgba(255,255,255,0.08)', fg: '#EEF1F7', border: '1px solid rgba(255,255,255,0.14)', shadow: 'inset 0 1px 0 rgba(255,255,255,0.14), 0 6px 18px rgba(0,0,0,0.3)', bf: 'blur(30px) saturate(160%)' },
+  plain: { bg: 'transparent', fg: '#C3CAD6', border: '1px solid transparent', shadow: 'none', bf: 'none' }
+};
+
+class Component extends DCLogic {
+  renderVals() {
+    const v = SLOVO_BUTTONS[this.props.variant ?? 'filled'] || SLOVO_BUTTONS.filled;
+    const small = (this.props.size ?? 'regular') === 'small';
+    const href = this.props.href ?? '#';
+    return {
+      label: this.props.label ?? 'Продовжити',
+      href: href,
+      isLink: !!href,
+      isButton: !href,
+      press: this.props.onPress || (() => {}),
+      h: small ? 30 : 40,
+      r: small ? 15 : 20,
+      fs: small ? 13 : 14,
+      bg: v.bg, fg: v.fg, border: v.border, shadow: v.shadow, bf: v.bf
+    };
+  }
+}
+</script>
+</body>
+</html>

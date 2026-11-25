@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>ModeSwitch</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+</style>
+</helmet>
+<div style="width: 100%; height: 36px; box-sizing: border-box; padding: 3px; border-radius: 18px; display: flex; gap: 3px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7; background: rgba(118,118,128,0.24); border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 1px 2px rgba(0,0,0,0.3)">
+  <button type="button" aria-pressed="{{tapPressed}}" onClick="{{pickTap}}" style="flex: 1; height: 28px; padding: 0 12px; border: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600; color: {{tapFg}}; background: {{tapBg}}; box-shadow: {{tapShadow}}; transition: background 0.3s ease, box-shadow 0.3s ease, color 0.3s ease">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="7.5"></circle></svg>
+    <span>Натиснути</span>
+  </button>
+  <button type="button" aria-pressed="{{holdPressed}}" onClick="{{pickHold}}" style="flex: 1; height: 28px; padding: 0 12px; border: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600; color: {{holdFg}}; background: {{holdBg}}; box-shadow: {{holdShadow}}; transition: background 0.3s ease, box-shadow 0.3s ease, color 0.3s ease">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-opacity="0.35"></circle><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5"></path><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"></circle></svg>
+    <span>Утримувати</span>
+  </button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["tap","hold"],"default":"tap"},"onSelect":{"editor":null},"$preview":{"width":300,"height":36}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.mode ?? 'tap';
+    const select = this.props.onSelect || (() => {});
+    const on = { bg: 'rgba(255,255,255,0.17)', fg: '#EEF1F7', sh: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 2px 8px rgba(0,0,0,0.35)' };
+    const off = { bg: 'transparent', fg: '#9AA3B2', sh: 'none' };
+    const t = mode === 'tap' ? on : off;
+    const h = mode === 'hold' ? on : off;
+    return {
+      tapBg: t.bg, tapFg: t.fg, tapShadow: t.sh, tapPressed: mode === 'tap' ? 'true' : 'false',
+      holdBg: h.bg, holdFg: h.fg, holdShadow: h.sh, holdPressed: mode === 'hold' ? 'true' : 'false',
+      pickTap: () => select('tap'),
+      pickHold: () => select('hold')
+    };
+  }
+}
+</script>
+</body>
+</html>

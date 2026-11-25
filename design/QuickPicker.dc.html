@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>QuickPicker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+.slovo-q::placeholder { color: #8A93A3 }
+</style>
+</helmet>
+<div style="width: 640px; max-width: 100%; box-sizing: border-box; padding: 6px; border-radius: 24px; display: flex; flex-direction: column; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7; background: rgba(40,48,64,0.72); -webkit-backdrop-filter: blur(36px) saturate(160%); backdrop-filter: blur(36px) saturate(160%); border: 1px solid rgba(255,255,255,0.13); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 40px 100px rgba(0,0,0,0.65), 0 0 0 0.5px rgba(0,0,0,0.7)">
+  <label style="height: 52px; padding: 0 12px 0 14px; display: flex; align-items: center; gap: 12px; color: #9AA3B2">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18z M12 7.5V12l3 2"></path></svg>
+    <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Пошук в історії</span>
+    <input class="slovo-q" type="text" value="{{q}}" onChange="{{type}}" onKeyDown="{{key}}" placeholder="Пошук в історії" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-family: inherit; font-size: 19px; line-height: 24px; letter-spacing: -0.2px; color: #EEF1F7">
+    <dc-import name="KeyCap" keys="Правий ⇧" hint-size="80px,24px"></dc-import>
+  </label>
+  <div style="height: 1px; margin: 0 8px 6px; background: rgba(255,255,255,0.08)"></div>
+
+  <div role="listbox" aria-label="Останні записи" style="display: flex; flex-direction: column; gap: 2px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+      <dc-import name="HistoryRow" text="{{r.text}}" time="{{r.time}}" duration="{{r.duration}}" selected="{{r.selected}}" hint="{{r.hint}}" hint-label="{{r.hintLabel}}" on-pick="{{r.pick}}" on-hover="{{r.hover}}" hint-size="100%,54px"></dc-import>
+    </sc-for>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+      <p style="margin: 0; padding: 28px 14px; text-align: center; font-size: 14px; line-height: 20px; color: #9AA3B2">Нічого не знайдено</p>
+    </sc-if>
+  </div>
+
+  <div style="margin-top: 6px; padding: 10px 12px 8px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; line-height: 16px; color: #9AA3B2">
+    <sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+      <span style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+        <span style="display: flex; align-items: center; gap: 6px"><dc-import name="KeyCap" keys="↑+↓" hint-size="52px,24px"></dc-import>вибрати</span>
+        <span style="display: flex; align-items: center; gap: 6px"><dc-import name="KeyCap" keys="↩" hint-size="24px,24px"></dc-import>{{enterLabel}}</span>
+        <span style="display: flex; align-items: center; gap: 6px"><dc-import name="KeyCap" keys="⌘+C" hint-size="52px,24px"></dc-import>скопіювати</span>
+      </span>
+      <span style="display: flex; align-items: center; gap: 6px"><dc-import name="KeyCap" keys="esc" hint-size="34px,24px"></dc-import>закрити</span>
+    </sc-if>
+    <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+      <span role="status" style="display: flex; align-items: center; gap: 8px; color: #EEF1F7; font-weight: 600">
+        <span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #F08A76, #E0705C 55%, #C9573F)">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>
+        </span>
+        Вставлено й скопійовано
+      </span>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":520}}'>
+var SLOVO_HISTORY = [
+  { time: '09:41', duration: '0:12', text: 'Нагадай мені завтра о десятій зателефонувати Олені щодо презентації.' },
+  { time: '08:15', duration: '1:04', text: 'Ідея для застосунку: показувати слова, поки людина говорить, щоб вона одразу бачила, що її чують.' },
+  { time: 'Вчора', duration: '0:38', text: 'Список покупок: кава в зернах, молоко, лимони, хліб із цільного зерна.' },
+  { time: 'Вчора', duration: '2:16', text: 'Нотатки зі зустрічі: перенести реліз на четвер, Андрій готує тексти, я — макети екранів.' },
+  { time: 'Вчора', duration: '0:21', text: 'Записати рецепт від мами: борщ, буряк запікати окремо, наприкінці трохи лимонного соку.' },
+  { time: 'Пн', duration: '0:52', text: 'Лист підряднику: підтверджую зустріч у четвер о 14:00, візьму з собою оновлений кошторис.' }
+];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: '', sel: 0, done: false };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const q = s.q.trim().toLowerCase();
+    const list = SLOVO_HISTORY.filter((it) => !q || it.text.toLowerCase().indexOf(q) !== -1);
+    const sel = Math.min(s.sel, Math.max(0, list.length - 1));
+    return {
+      q: s.q,
+      empty: list.length === 0,
+      isDone: s.done,
+      notDone: !s.done,
+      enterLabel: 'вставити',
+      rows: list.map((it, i) => ({
+        text: it.text,
+        time: it.time,
+        duration: it.duration,
+        selected: i === sel,
+        hint: i === sel ? '↩' : '',
+        hintLabel: i === sel ? 'Вставити' : '',
+        pick: () => this.setState({ sel: i, done: true }),
+        hover: () => { if (this.state.sel !== i) this.setState({ sel: i, done: false }); }
+      })),
+      type: (e) => this.setState({ q: e.target.value, sel: 0, done: false }),
+      key: (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); this.setState({ sel: Math.min(sel + 1, list.length - 1), done: false }); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); this.setState({ sel: Math.max(sel - 1, 0), done: false }); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (list.length) this.setState({ done: true }); }
+        else if (e.key === 'Escape') { this.setState({ q: '', sel: 0, done: false }); }
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

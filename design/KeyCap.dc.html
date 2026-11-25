@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>KeyCap</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+</style>
+</helmet>
+<span style="display: inline-flex; align-items: center; gap: 4px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7">
+  <sc-for list="{{caps}}" as="k" hint-placeholder-count="1">
+    <kbd style="min-width: 24px; height: 24px; box-sizing: border-box; padding: 0 7px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; font-family: inherit; font-size: 12px; line-height: 16px; font-weight: 600; color: #EEF1F7; background: linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.07)); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -1px 0 rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.4)">{{k.t}}</kbd>
+  </sc-for>
+</span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"keys":{"editor":"text","default":"Правий ⌘"},"$preview":{"width":96,"height":24}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const keys = String(this.props.keys ?? 'Правий ⌘').trim();
+    return { caps: keys ? keys.split('+').map((t) => ({ t: t.trim() })).filter((k) => k.t) : [] };
+  }
+}
+</script>
+</body>
+</html>

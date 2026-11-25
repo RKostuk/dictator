@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Segmented</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+</style>
+</helmet>
+<div style="width: 100%; min-height: 36px; box-sizing: border-box; padding: 3px; border-radius: 18px; display: flex; flex-wrap: wrap; gap: 3px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7; background: rgba(120,130,150,0.24); border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 1px 2px rgba(0,0,0,0.3)">
+  <sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+    <button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="flex: 1 1 120px; min-height: 28px; padding: 4px 12px; border: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; color: {{o.fg}}; background: {{o.bg}}; box-shadow: {{o.sh}}; transition: background 0.25s ease, color 0.25s ease">{{o.label}}</button>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"value":{"editor":"enum","options":["paste-copy","copy","paste"],"default":"paste-copy"},"options":{"editor":null},"onSelect":{"editor":null},"$preview":{"width":460,"height":36}}'>
+var SLOVO_DEFAULT_OPTS = [
+  { id: 'paste-copy', label: 'Вставити й скопіювати' },
+  { id: 'copy', label: 'Лише скопіювати' },
+  { id: 'paste', label: 'Лише вставити' }
+];
+
+class Component extends DCLogic {
+  renderVals() {
+    const options = this.props.options || SLOVO_DEFAULT_OPTS;
+    const value = this.props.value ?? options[0].id;
+    const select = this.props.onSelect || (() => {});
+    return {
+      opts: options.map((o) => {
+        const on = o.id === value;
+        return {
+          label: o.label,
+          pressed: on ? 'true' : 'false',
+          fg: on ? '#EEF1F7' : '#9AA3B2',
+          bg: on ? 'rgba(255,255,255,0.17)' : 'transparent',
+          sh: on ? 'inset 0 1px 0 rgba(255,255,255,0.2), 0 2px 8px rgba(0,0,0,0.35)' : 'none',
+          pick: () => select(o.id)
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

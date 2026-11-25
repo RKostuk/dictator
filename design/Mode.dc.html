@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Слово — режим запису</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+a { color: #F29A8A } a:hover { color: #F7B8AB }
+</style>
+</helmet>
+<div style="position: relative; min-height: 100vh; box-sizing: border-box; padding: 32px 16px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #151922; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7">
+
+  <div aria-hidden="true" style="position: absolute; left: 26%; top: 20%; width: 540px; height: 540px; border-radius: 50%; background: #E07360; opacity: 0.26; filter: blur(130px); pointer-events: none"></div>
+  <div aria-hidden="true" style="position: absolute; right: 16%; top: -6%; width: 480px; height: 480px; border-radius: 50%; background: #2B4468; opacity: 0.28; filter: blur(130px); pointer-events: none"></div>
+
+  <section aria-labelledby="mode-title" style="position: relative; width: 100%; max-width: 580px; box-sizing: border-box; padding: 18px 40px 24px; border-radius: 28px; display: flex; flex-direction: column; background: rgba(255,255,255,0.08); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); border: 1px solid rgba(255,255,255,0.12); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 40px 100px rgba(0,0,0,0.6)">
+    <div aria-hidden="true" style="display: flex; gap: 8px; margin-left: -22px; margin-bottom: 14px">
+      <span style="width: 12px; height: 12px; border-radius: 6px; background: #FF5F57"></span>
+      <span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.16)"></span>
+      <span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.16)"></span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+      <h1 id="mode-title" style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.4px">Як вам зручніше записувати?</h1>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #9AA3B2">Змінити режим можна будь-коли в налаштуваннях.</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; align-items: center; margin-top: 8px">
+      <dc-import name="Waveform" active="{{ true }}" tone="red" hint-size="280px,56px"></dc-import>
+      <div style="margin-top: -18px">
+        <dc-import name="RecordButton" phase="{{phase}}" hint-size="240px,240px"></dc-import>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; margin-top: -8px">
+      <h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">{{heading}}</h2>
+      <p style="margin: 0; max-width: 420px; min-height: 40px; font-size: 14px; line-height: 20px; color: #9AA3B2">{{body}}</p>
+    </div>
+
+    <div style="width: 100%; max-width: 320px; margin: 16px auto 0">
+      <dc-import name="ModeSwitch" mode="{{mode}}" on-select="{{select}}" hint-size="100%,36px"></dc-import>
+    </div>
+
+    <p style="margin: 14px 0 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; font-size: 13px; line-height: 18px; color: #9AA3B2">
+      <span>Гаряча клавіша</span>
+      <dc-import name="KeyCap" keys="Правий ⌘" hint-size="96px,24px"></dc-import>
+      <span>працює в тому самому режимі</span>
+    </p>
+
+    <div style="margin-top: 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+      <dc-import name="PageDots" current="{{step}}" total="{{steps}}" hint-size="120px,24px"></dc-import>
+      <div style="width: 150px">
+        <dc-import name="Button" label="Готово" variant="filled" href="/Main.dc.html" hint-size="100%,40px"></dc-import>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'tap' };
+  }
+
+  renderVals() {
+    const tap = this.state.mode === 'tap';
+    return {
+      mode: this.state.mode,
+      phase: tap ? 'recording' : 'hold',
+      heading: tap ? 'Натиснути й говорити' : 'Утримувати й говорити',
+      body: tap
+        ? 'Одне натискання — почати, ще одне — зупинити. Зручно для довгих нотаток.'
+        : 'Тримайте кнопку, поки говорите. Відпустіть — і текст готовий.',
+      select: (m) => this.setState({ mode: m }),
+      step: 2,
+      steps: 3
+    };
+  }
+}
+</script>
+</body>
+</html>

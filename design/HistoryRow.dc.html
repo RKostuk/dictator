@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>HistoryRow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+</style>
+</helmet>
+<div style="width: 100%; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7">
+  <button type="button" onClick="{{pick}}" onMouseEnter="{{hover}}" aria-current="{{cur}}" style="width: 100%; box-sizing: border-box; min-height: {{minH}}px; padding: {{pad}}; margin: 0; border: none; border-radius: {{rad}}px; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; font-family: inherit; color: #EEF1F7; background: {{bg}}; box-shadow: {{sh}}; transition: background 0.12s ease">
+    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: {{fs}}px; line-height: {{lh}}px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{text}}</span>
+      <sc-if value="{{showMeta}}" hint-placeholder-val="{{ true }}">
+        <span style="font-size: 12px; line-height: 16px; color: #9AA3B2; font-variant-numeric: tabular-nums">{{meta}}</span>
+      </sc-if>
+    </span>
+    <sc-if value="{{showTime}}" hint-placeholder-val="{{ false }}">
+      <span style="flex: none; font-size: 12px; line-height: 16px; color: #9AA3B2; font-variant-numeric: tabular-nums">{{time}}</span>
+    </sc-if>
+    <sc-if value="{{hasHint}}" hint-placeholder-val="{{ false }}">
+      <span style="flex: none; display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: #C3CAD6">
+        <sc-if value="{{hasHintLabel}}" hint-placeholder-val="{{ false }}"><span>{{hintLabel}}</span></sc-if>
+        <dc-import name="KeyCap" keys="{{hint}}" hint-size="24px,24px"></dc-import>
+      </span>
+    </sc-if>
+  </button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"text":{"editor":"text","default":"Нагадай мені завтра о десятій зателефонувати Олені щодо презентації."},"time":{"editor":"text","default":"09:41"},"duration":{"editor":"text","default":"0:12"},"selected":{"editor":"boolean","default":true},"dense":{"editor":"boolean","default":false},"hint":{"editor":"text","default":"↩"},"hintLabel":{"editor":"text","default":"Вставити"},"onPick":{"editor":null},"onHover":{"editor":null},"$preview":{"width":420,"height":56}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dense = !!(this.props.dense ?? false);
+    const sel = !!(this.props.selected ?? false);
+    const hint = this.props.hint ?? '';
+    const hintLabel = this.props.hintLabel ?? '';
+    const time = this.props.time ?? '09:41';
+    return {
+      text: this.props.text ?? 'Нагадай мені завтра о десятій зателефонувати Олені щодо презентації.',
+      time: time,
+      meta: time + ' · ' + (this.props.duration ?? '0:12'),
+      cur: sel ? 'true' : 'false',
+      showMeta: !dense,
+      showTime: dense,
+      hasHint: !!hint,
+      hint: hint,
+      hasHintLabel: !!hintLabel,
+      hintLabel: hintLabel,
+      minH: dense ? 34 : 54,
+      pad: dense ? '6px 10px' : '8px 14px',
+      rad: dense ? 9 : 12,
+      fs: dense ? 13 : 15,
+      lh: dense ? 18 : 20,
+      bg: sel ? 'rgba(255,255,255,0.12)' : 'transparent',
+      sh: sel ? 'inset 0 1px 0 rgba(255,255,255,0.1)' : 'none',
+      pick: this.props.onPick || (() => {}),
+      hover: this.props.onHover || (() => {})
+    };
+  }
+}
+</script>
+</body>
+</html>

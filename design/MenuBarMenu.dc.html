@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>MenuBarMenu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+@keyframes slovoBlink { 0% { opacity: 1 } 50% { opacity: 0.3 } 100% { opacity: 1 } }
+</style>
+</helmet>
+<div style="width: 340px; box-sizing: border-box; padding: 6px; border-radius: 18px; display: flex; flex-direction: column; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7; background: rgba(40,48,64,0.72); -webkit-backdrop-filter: blur(36px) saturate(160%); backdrop-filter: blur(36px) saturate(160%); border: 1px solid rgba(255,255,255,0.13); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 30px 80px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(0,0,0,0.7)">
+  <div style="padding: 8px 10px 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+    <span style="font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: -0.1px">Слово</span>
+    <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: #9AA3B2; font-variant-numeric: tabular-nums">
+      <sc-if value="{{rec}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 4px; background: #F08A76; box-shadow: 0 0 8px rgba(224,115,96,0.8); animation: slovoBlink 1.2s ease-in-out infinite"></span></sc-if>
+      <span>{{status}}</span>
+    </span>
+  </div>
+
+  <button type="button" onClick="{{toggle}}" style="height: 46px; padding: 0 10px 0 8px; margin: 0; border-radius: 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; font-family: inherit; color: #EEF1F7; background: {{actBg}}; border: 1px solid {{actBorder}}; box-shadow: inset 0 1px 0 rgba(255,255,255,0.1)">
+    <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: {{core}}; box-shadow: {{coreShadow}}">
+      <sc-if value="{{rec}}" hint-placeholder-val="{{ false }}"><span style="width: 9px; height: 9px; border-radius: 3px; background: #FFFFFF"></span></sc-if>
+      <sc-if value="{{idle}}" hint-placeholder-val="{{ true }}"><span style="width: 8px; height: 8px; border-radius: 4px; background: #E07360; box-shadow: 0 0 6px rgba(224,115,96,0.8)"></span></sc-if>
+    </span>
+    <span style="flex: 1; font-size: 14px; line-height: 20px; font-weight: 600">{{actLabel}}</span>
+    <dc-import name="KeyCap" keys="Правий ⌘" hint-size="80px,24px"></dc-import>
+  </button>
+
+  <div style="height: 1px; margin: 8px 10px; background: rgba(255,255,255,0.08)"></div>
+
+  <div style="padding: 0 10px 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+    <span style="font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #9AA3B2">Останні</span>
+    <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: #9AA3B2">Уся історія <dc-import name="KeyCap" keys="Правий ⇧" hint-size="80px,24px"></dc-import></span>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 1px">
+    <sc-for list="{{recent}}" as="r" hint-placeholder-count="3">
+      <dc-import name="HistoryRow" dense="{{ true }}" text="{{r.text}}" time="{{r.time}}" selected="{{r.selected}}" hint="{{r.hint}}" hint-label="" on-hover="{{r.hover}}" hint-size="100%,34px"></dc-import>
+    </sc-for>
+  </div>
+
+  <div style="height: 1px; margin: 8px 10px; background: rgba(255,255,255,0.08)"></div>
+
+  <a href="/Main.dc.html" style="height: 30px; padding: 0 10px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; font-size: 13px; color: #EEF1F7">Відкрити Слово</a>
+  <a href="/Settings.dc.html" style="height: 30px; padding: 0 10px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; font-size: 13px; color: #EEF1F7">Налаштування… <dc-import name="KeyCap" keys="⌘+," hint-size="52px,24px"></dc-import></a>
+  <button type="button" style="height: 30px; padding: 0 10px; border: none; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-family: inherit; font-size: 13px; color: #EEF1F7; background: transparent">Вийти зі Слова <dc-import name="KeyCap" keys="⌘+Q" hint-size="52px,24px"></dc-import></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"phase":{"editor":"enum","options":["idle","recording"],"default":"idle"},"$preview":{"width":340,"height":420}}'>
+var SLOVO_RECENT = [
+  { time: '09:41', text: 'Нагадай мені завтра о десятій зателефонувати Олені…' },
+  { time: '08:15', text: 'Ідея для застосунку: показувати слова, поки людина…' },
+  { time: 'Вчора', text: 'Список покупок: кава в зернах, молоко, лимони…' }
+];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { rec: null, secs: 0, hover: -1 };
+  }
+
+  componentWillUnmount() { if (this.timer) clearInterval(this.timer); }
+
+  renderVals() {
+    const rec = this.state.rec ?? ((this.props.phase ?? 'idle') === 'recording');
+    const secs = this.state.rec === null && rec ? 7 : this.state.secs;
+    return {
+      rec: rec,
+      idle: !rec,
+      status: rec ? ('Запис · 0:' + String(secs).padStart(2, '0')) : 'Parakeet · готово',
+      actLabel: rec ? 'Зупинити диктування' : 'Почати диктування',
+      actBg: rec ? 'rgba(224,115,96,0.16)' : 'rgba(255,255,255,0.08)',
+      actBorder: rec ? 'rgba(224,115,96,0.3)' : 'rgba(255,255,255,0.1)',
+      core: rec
+        ? 'linear-gradient(180deg, #F08A76 0%, #E0705C 55%, #C9573F 100%)'
+        : 'radial-gradient(circle at 36% 28%, #FFFFFF 0%, #E6EAF1 38%, #C3CAD6 100%)',
+      coreShadow: rec ? '0 0 14px rgba(224,115,96,0.6)' : '0 2px 6px rgba(0,0,0,0.5), inset 0 1px 0 #FFFFFF',
+      toggle: () => {
+        if (this.timer) { clearInterval(this.timer); this.timer = null; }
+        if (rec) {
+          this.setState({ rec: false, secs: 0 });
+        } else {
+          this.setState({ rec: true, secs: 0 });
+          this.timer = setInterval(() => this.setState((s) => ({ secs: s.secs + 1 })), 1000);
+        }
+      },
+      recent: SLOVO_RECENT.map((r, i) => ({
+        text: r.text,
+        time: r.time,
+        selected: this.state.hover === i,
+        hint: '⌘+' + (i + 1),
+        hover: () => this.setState({ hover: i })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

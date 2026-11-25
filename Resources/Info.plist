@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>uk</string>
+    <key>CFBundleExecutable</key>
+    <string>Dictator</string>
+    <key>CFBundleIdentifier</key>
+    <string>app.dictator.slovo</string>
+    <key>CFBundleName</key>
+    <string>Слово</string>
+    <key>CFBundleDisplayName</key>
+    <string>Слово</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.productivity</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Слово слухає мікрофон лише тоді, коли ви натискаєте кнопку запису або правий ⌘, щоб перетворити мову на текст прямо на цьому Mac.</string>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>Під час запису мітингу Слово слухає звук, який грає Mac (голоси співрозмовників), щоб перетворити розмову на текст прямо на цьому Mac.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Слово вставляє надиктований текст у програму, де стоїть курсор.</string>
+</dict>
+</plist>

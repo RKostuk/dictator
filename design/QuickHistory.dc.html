@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Слово — швидка історія</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+a { color: #F29A8A } a:hover { color: #F7B8AB }
+</style>
+</helmet>
+<div style="position: relative; min-height: 100vh; box-sizing: border-box; padding: 40px 16px 40px; display: flex; flex-direction: column; align-items: center; overflow: hidden; background: #151922; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7">
+
+  <div aria-hidden="true" style="position: absolute; left: 10%; top: 6%; width: 540px; height: 540px; border-radius: 50%; background: #3B5378; opacity: 0.32; filter: blur(130px); pointer-events: none"></div>
+  <div aria-hidden="true" style="position: absolute; right: 10%; bottom: -10%; width: 540px; height: 540px; border-radius: 50%; background: #2B4468; opacity: 0.42; filter: blur(130px); pointer-events: none"></div>
+
+  <section aria-hidden="true" style="position: relative; width: 100%; max-width: 860px; height: 560px; box-sizing: border-box; border-radius: 22px; overflow: hidden; opacity: 0.45; display: flex; flex-direction: column; background: rgba(32,38,52,0.88); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 30px 80px rgba(0,0,0,0.5)">
+    <div style="height: 48px; padding: 0 18px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid rgba(255,255,255,0.07)">
+      <div style="display: flex; gap: 8px">
+        <span style="width: 12px; height: 12px; border-radius: 6px; background: #FF5F57"></span>
+        <span style="width: 12px; height: 12px; border-radius: 6px; background: #FEBC2E"></span>
+        <span style="width: 12px; height: 12px; border-radius: 6px; background: #28C840"></span>
+      </div>
+      <span style="font-size: 13px; font-weight: 600; color: #9AA3B2">Лист клієнту — пошта</span>
+    </div>
+    <div style="padding: 32px 56px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 24px; color: #C3CAD6">
+      <p style="margin: 0">Доброго дня, Олено!</p>
+      <p style="margin: 0">Дякую за зустріч. Нижче коротко про домовленості:</p>
+    </div>
+  </section>
+
+  <div style="position: absolute; left: 0; right: 0; top: 112px; display: flex; justify-content: center; padding: 0 16px">
+    <dc-import name="QuickPicker" hint-size="640px,520px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

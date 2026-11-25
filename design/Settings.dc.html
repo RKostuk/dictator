@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Слово — налаштування</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+a { color: #F29A8A } a:hover { color: #F7B8AB }
+</style>
+</helmet>
+<div style="position: relative; min-height: 100vh; box-sizing: border-box; padding: 10px; display: flex; flex-wrap: wrap; gap: 10px; overflow: hidden; background: #151922; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7">
+
+  <div aria-hidden="true" style="position: absolute; left: 40%; top: 2%; width: 520px; height: 520px; border-radius: 50%; background: #3B5378; opacity: 0.3; filter: blur(130px); pointer-events: none"></div>
+  <div aria-hidden="true" style="position: absolute; left: 18%; bottom: -6%; width: 520px; height: 520px; border-radius: 50%; background: #2B4468; opacity: 0.4; filter: blur(130px); pointer-events: none"></div>
+
+  <div style="position: relative; flex: 1 1 220px; display: flex; flex-direction: column">
+    <dc-import name="Sidebar" active="settings" hint-size="100%,980px"></dc-import>
+  </div>
+
+  <main style="position: relative; flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="min-height: 52px; display: flex; align-items: center; padding: 4px 6px 4px 12px">
+      <h1 style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 600">Налаштування</h1>
+    </div>
+
+    <div style="width: 100%; max-width: 660px; box-sizing: border-box; margin: 0 auto; padding: 8px 24px 32px; display: flex; flex-direction: column; gap: 8px">
+
+      <h2 style="margin: 0 14px; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #9AA3B2">Запис</h2>
+      <section style="border-radius: 18px; overflow: hidden; margin-bottom: 14px; background: rgba(255,255,255,0.075); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.4)">
+        <div style="padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+            <span style="font-size: 14px; line-height: 20px">Режим запису</span>
+            <div style="flex: 0 1 300px; min-width: 240px">
+              <dc-import name="ModeSwitch" mode="{{mode}}" on-select="{{selectMode}}" hint-size="100%,36px"></dc-import>
+            </div>
+          </div>
+          <p style="margin: 0; font-size: 12px; line-height: 16px; color: #9AA3B2">{{modeCaption}}</p>
+        </div>
+        <div style="height: 1px; margin-left: 14px; background: rgba(255,255,255,0.08)"></div>
+        <dc-import name="SettingsRow" heading="Диктування" detail="Правий ⌘" icon="keyboard" accessory="shortcut" divider="{{ true }}" hint-size="100%,44px"></dc-import>
+        <dc-import name="SettingsRow" heading="Швидка історія" detail="Правий ⇧" icon="history" accessory="shortcut" divider="{{ true }}" hint-size="100%,44px"></dc-import>
+        <dc-import name="SettingsRow" heading="Автостоп у тиші" icon="wave" accessory="toggle-on" hint-size="100%,44px"></dc-import>
+      </section>
+
+      <h2 style="margin: 0 14px; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #9AA3B2">Після диктування</h2>
+      <section style="border-radius: 18px; overflow: hidden; margin-bottom: 14px; background: rgba(255,255,255,0.075); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.4)">
+        <div style="padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 14px; line-height: 20px">Що робити з текстом</span>
+          <dc-import name="Segmented" value="{{action}}" on-select="{{selectAction}}" hint-size="100%,36px"></dc-import>
+          <p style="margin: 0; font-size: 12px; line-height: 16px; color: #9AA3B2">{{actionCaption}}</p>
+        </div>
+        <div style="height: 1px; margin-left: 14px; background: rgba(255,255,255,0.08)"></div>
+        <dc-import name="SettingsRow" heading="Звуковий сигнал" icon="sound" accessory="toggle-off" divider="{{ true }}" hint-size="100%,44px"></dc-import>
+        <dc-import name="SettingsRow" heading="Показувати в рядку меню" icon="menubar" accessory="toggle-on" hint-size="100%,44px"></dc-import>
+      </section>
+
+      <h2 style="margin: 0 14px; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #9AA3B2">Розпізнавання</h2>
+      <section style="border-radius: 18px; overflow: hidden; background: rgba(255,255,255,0.075); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.4)">
+        <dc-import name="SettingsRow" heading="Мова" detail="Українська" icon="globe" accessory="chevron" divider="{{ true }}" hint-size="100%,44px"></dc-import>
+        <dc-import name="SettingsRow" heading="Розділові знаки автоматично" icon="text" accessory="toggle-on" divider="{{ true }}" hint-size="100%,44px"></dc-import>
+        <dc-import name="SettingsRow" heading="Обробка на комп’ютері" icon="lock" accessory="toggle-on" hint-size="100%,44px"></dc-import>
+        <div style="padding: 2px 14px 14px 52px">
+          <dc-import name="ModelCard" state="none" hint-size="100%,68px"></dc-import>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'tap', action: 'paste-copy' };
+  }
+
+  renderVals() {
+    const tap = this.state.mode === 'tap';
+    const a = this.state.action;
+    return {
+      mode: this.state.mode,
+      modeCaption: tap
+        ? 'Натисніть кнопку або правий ⌘, щоб почати, і ще раз — щоб зупинити.'
+        : 'Утримуйте кнопку або правий ⌘, поки говорите. Відпустіть — і текст готовий.',
+      selectMode: (m) => this.setState({ mode: m }),
+      action: a,
+      actionCaption: a === 'copy'
+        ? 'Текст потрапить у буфер обміну. Вставте його самі — ⌘V.'
+        : (a === 'paste'
+          ? 'Текст з’явиться там, де стоїть курсор. Буфер обміну не зміниться.'
+          : 'Текст з’явиться там, де стоїть курсор, і залишиться в буфері обміну.'),
+      selectAction: (v) => this.setState({ action: v })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Waveform</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; background: #151922 }
+@keyframes slovoWave { from { transform: scaleY(0.35) } to { transform: scaleY(1) } }
+</style>
+</helmet>
+<div aria-hidden="true" style="width: 280px; height: 56px; display: flex; align-items: center; justify-content: center; gap: 4px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif">
+  <sc-for list="{{bars}}" as="b" hint-placeholder-count="36">
+    <span style="display: block; flex: none; width: 3px; height: {{b.h}}px; border-radius: 2px; background: {{b.c}}; opacity: {{b.o}}; animation: {{b.anim}}; transition: height 0.4s ease, background 0.4s ease"></span>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"boolean","default":true},"tone":{"editor":"enum","options":["blue","red","white"],"default":"red"},"$preview":{"width":280,"height":56}}'>
+var SLOVO_LEVELS = [0.35,0.55,0.8,0.5,0.95,0.6,0.4,0.75,1,0.65,0.45,0.85,0.55,0.3,0.7,0.9,0.5,0.6,0.95,0.4,0.75,0.55,0.85,0.35,0.65,1,0.5,0.7,0.45,0.8,0.6,0.4,0.9,0.55,0.35,0.6];
+
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? true;
+    const tone = this.props.tone ?? 'red';
+    const color = active ? (tone === 'red' ? '#F08A76' : (tone === 'white' ? '#FFFFFF' : '#DDE3EC')) : 'rgba(238,241,247,0.2)';
+    const n = SLOVO_LEVELS.length;
+    return {
+      bars: SLOVO_LEVELS.map((v, i) => {
+        const edge = Math.sin(Math.PI * i / (n - 1));
+        return {
+          h: active ? Math.round(8 + v * 40 * (0.45 + 0.55 * edge)) : 4,
+          c: color,
+          o: active ? (0.35 + 0.65 * edge).toFixed(2) : '1',
+          anim: active ? ('slovoWave ' + (0.62 + (i % 5) * 0.11).toFixed(2) + 's ease-in-out ' + (-(i % 7) * 0.13).toFixed(2) + 's infinite alternate') : 'none'
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Sidebar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+</style>
+</helmet>
+<nav aria-label="Розділи" style="width: 100%; height: 100%; min-height: 640px; box-sizing: border-box; padding: 16px 10px 12px; border-radius: 22px; display: flex; flex-direction: column; gap: 2px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7; background: rgba(255,255,255,0.075); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); border: 1px solid rgba(255,255,255,0.11); box-shadow: inset 0 1px 0 rgba(255,255,255,0.13), 0 20px 50px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.3)">
+  <div aria-hidden="true" style="display: flex; gap: 8px; padding: 0 8px 22px">
+    <span style="width: 12px; height: 12px; border-radius: 6px; background: #FF5F57"></span>
+    <span style="width: 12px; height: 12px; border-radius: 6px; background: #FEBC2E"></span>
+    <span style="width: 12px; height: 12px; border-radius: 6px; background: #28C840"></span>
+  </div>
+  <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+    <a href="{{t.href}}" aria-current="{{t.current}}" style="height: 34px; padding: 0 10px; border-radius: 10px; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 14px; line-height: 20px; font-weight: 500; color: {{t.fg}}; background: {{t.bg}}; box-shadow: {{t.sh}}; transition: background 0.25s ease">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{{t.ic}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg>
+      <span>{{t.label}}</span>
+    </a>
+  </sc-for>
+  <div style="flex: 1"></div>
+  <div style="margin: 0 2px; padding: 12px 12px 10px; border-radius: 14px; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07)">
+    <span style="font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #9AA3B2">Гарячі клавіші</span>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+      <span style="font-size: 13px; line-height: 18px; color: #DDE3EC">Диктування</span>
+      <dc-import name="KeyCap" keys="Правий ⌘" hint-size="80px,24px"></dc-import>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+      <span style="font-size: 13px; line-height: 18px; color: #DDE3EC">Історія</span>
+      <dc-import name="KeyCap" keys="Правий ⇧" hint-size="80px,24px"></dc-import>
+    </div>
+  </div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["record","history","settings"],"default":"record"},"$preview":{"width":240,"height":720}}'>
+var SLOVO_TABS = [
+  { id: 'record', label: 'Запис', href: '/Main.dc.html', d: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21' },
+  { id: 'history', label: 'Історія', href: '/History.dc.html', d: 'M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18z M12 7.5V12l3 2' },
+  { id: 'settings', label: 'Налаштування', href: '/Settings.dc.html', d: 'M4 7h9 M17 7h3 M15 5v4 M4 17h3 M11 17h9 M9 15v4' }
+];
+
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'record';
+    return {
+      tabs: SLOVO_TABS.map((t) => ({
+        href: t.href,
+        label: t.label,
+        d: t.d,
+        current: t.id === active ? 'page' : 'false',
+        fg: t.id === active ? '#EEF1F7' : '#C3CAD6',
+        ic: t.id === active ? '#F29A8A' : '#9AA3B2',
+        bg: t.id === active ? 'rgba(255,255,255,0.1)' : 'transparent',
+        sh: t.id === active ? 'inset 0 1px 0 rgba(255,255,255,0.08)' : 'none'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

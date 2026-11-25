@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Слово — основи дизайну</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; background: #151922 }
+a { color: #F29A8A } a:hover { color: #F7B8AB }
+</style>
+</helmet>
+<div style="width: 960px; min-height: 900px; box-sizing: border-box; padding: 56px; background: #151922; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; color: #EEF1F7; display: flex; flex-direction: column; gap: 36px">
+
+  <header style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.5px">Слово — основи · чорнило й корал</h1>
+    <p style="margin: 0; max-width: 700px; font-size: 16px; line-height: 24px; color: #9AA3B2">Глибоке чорнильно-синє тло, прохолодне скло й один теплий кораловий акцент. Синє — це спокій, корал — «іде запис». Більше кольорів немає, тому стан видно одразу. Кнопка запису — скляне коло з мікрофоном. Під час запису воно стає кораловим, усередині видно голос, навколо розходяться хвилі. Поверх інших програм запис показує темна капсула з кораловими «стоп» і хвилею.</p>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px">
+
+    <div style="display: flex; flex-direction: column; gap: 36px">
+      <section style="display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #9AA3B2">Колір</h2>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+          <sc-for list="{{colors}}" as="c" hint-placeholder-count="6">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <div style="height: 60px; border-radius: 14px; background: {{c.fill}}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12)"></div>
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 14px; line-height: 20px; font-weight: 600">{{c.name}}</span>
+                <span style="font-size: 12px; line-height: 16px; color: #9AA3B2; font-variant-numeric: tabular-nums">{{c.hex}}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0 0 12px; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #9AA3B2">Типографіка · SF Pro / Inter</h2>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08)">
+          <span style="font-size: 40px; line-height: 48px; font-weight: 700; letter-spacing: -0.8px">Слово</span>
+          <span style="font-size: 12px; color: #9AA3B2">Онбординг · 40/48 Bold</span>
+        </div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08)">
+          <span style="font-size: 30px; line-height: 40px; font-weight: 600; letter-spacing: -0.4px">Живий текст</span>
+          <span style="font-size: 12px; color: #9AA3B2">Транскрипція · 30/40 Semibold</span>
+        </div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08)">
+          <span style="font-size: 19px; line-height: 24px">Пошук в історії</span>
+          <span style="font-size: 12px; color: #9AA3B2">Швидкий вибір · 19/24</span>
+        </div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08)">
+          <span style="font-size: 15px; line-height: 20px; font-weight: 600">Заголовок вікна</span>
+          <span style="font-size: 12px; color: #9AA3B2">Toolbar · 15/20 Semibold</span>
+        </div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08)">
+          <span style="font-size: 14px; line-height: 20px">Рядки, меню, кнопки</span>
+          <span style="font-size: 12px; color: #9AA3B2">Body · 14/20</span>
+        </div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0">
+          <span style="font-size: 12px; line-height: 16px; color: #9AA3B2">Примітка, час, тривалість</span>
+          <span style="font-size: 12px; color: #9AA3B2">Caption · 12/16</span>
+        </div>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 36px">
+      <section style="display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #9AA3B2">Кнопка запису · три стани</h2>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-radius: 24px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); overflow: hidden">
+          <div style="width: 132px; height: 132px; overflow: hidden; display: flex; align-items: center; justify-content: center"><div style="transform: scale(0.55); flex: none"><dc-import name="RecordButton" phase="idle" hint-size="240px,240px"></dc-import></div></div>
+          <div style="width: 132px; height: 132px; overflow: hidden; display: flex; align-items: center; justify-content: center"><div style="transform: scale(0.55); flex: none"><dc-import name="RecordButton" phase="recording" hint-size="240px,240px"></dc-import></div></div>
+          <div style="width: 132px; height: 132px; overflow: hidden; display: flex; align-items: center; justify-content: center"><div style="transform: scale(0.55); flex: none"><dc-import name="RecordButton" phase="hold" hint-size="240px,240px"></dc-import></div></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: #9AA3B2; text-align: center">
+          <span style="width: 132px">Готово · скло, мікрофон</span>
+          <span style="width: 132px">Запис · корал, голос</span>
+          <span style="width: 132px">Утримання · трохи більша</span>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #9AA3B2">Матеріали</h2>
+        <div style="position: relative; height: 200px; border-radius: 24px; overflow: hidden; background: #151922; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 24px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08)">
+          <div aria-hidden="true" style="position: absolute; left: -50px; top: -60px; width: 280px; height: 280px; border-radius: 50%; background: #3B5378; opacity: 0.7; filter: blur(60px)"></div>
+          <div aria-hidden="true" style="position: absolute; right: -40px; bottom: -80px; width: 260px; height: 260px; border-radius: 50%; background: #2B4468; opacity: 0.8; filter: blur(60px)"></div>
+          <div style="position: relative; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,0.075); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); border: 1px solid rgba(255,255,255,0.11); box-shadow: inset 0 1px 0 rgba(255,255,255,0.13), 0 20px 50px rgba(0,0,0,0.45)"><span>Скло · панелі</span><span style="font-weight: 500; color: #C3CAD6">білий 7,5%</span></div>
+          <div style="position: relative; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 14px; font-weight: 600; color: #111113; background: linear-gradient(180deg, #FFFFFF, #DCE1EA); box-shadow: inset 0 1px 0 #FFFFFF, 0 8px 22px rgba(0,0,0,0.45)"><span>Перлина · головна дія</span><span style="font-weight: 500; color: #3A3A3C">#EEF1F7</span></div>
+          <div style="position: relative; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,0.13); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); border: 1px solid rgba(255,255,255,0.3); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.55), 0 12px 30px rgba(0,0,0,0.4)"><span>Світле скло · кнопка запису</span><span style="font-weight: 500; color: #DDE3EC">білий 13%</span></div>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #9AA3B2">Радіуси</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; line-height: 18px">
+          <span><strong style="font-weight: 600">28</strong> <span style="color: #9AA3B2">онбординг</span></span>
+          <span><strong style="font-weight: 600">24</strong> <span style="color: #9AA3B2">швидка історія</span></span>
+          <span><strong style="font-weight: 600">22</strong> <span style="color: #9AA3B2">панелі, картки</span></span>
+          <span><strong style="font-weight: 600">18</strong> <span style="color: #9AA3B2">меню, групи</span></span>
+          <span><strong style="font-weight: 600">12</strong> <span style="color: #9AA3B2">рядки</span></span>
+          <span><strong style="font-weight: 600">h / 2</strong> <span style="color: #9AA3B2">кнопки, HUD</span></span>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      colors: [
+        { name: 'Чорнило · тло', hex: '#151922', fill: '#151922' },
+        { name: 'Перлина · кнопки', hex: '#EEF1F7', fill: 'radial-gradient(circle at 36% 28%, #FFFFFF, #E6EAF1 38%, #C3CAD6)' },
+        { name: 'Корал · запис', hex: '#F08A76 → #E0705C → #C9573F', fill: 'linear-gradient(180deg, #F08A76 0%, #E0705C 55%, #C9573F 100%)' },
+        { name: 'Текст', hex: '#EEF1F7', fill: '#EEF1F7' },
+        { name: 'Вторинний', hex: '#9AA3B2', fill: '#9AA3B2' },
+        { name: 'Корал · текст', hex: '#F29A8A', fill: '#F29A8A' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

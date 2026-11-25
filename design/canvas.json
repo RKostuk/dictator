@@ -1,0 +1,293 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Access.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "02 · Доступ і Parakeet",
+      "w": 1280,
+      "x": 1360,
+      "y": 0
+    },
+    "Button.dc.html": {
+      "h": 40,
+      "title": "Button",
+      "w": 300,
+      "x": 1400,
+      "y": 3576
+    },
+    "DictationHUD.dc.html": {
+      "h": 64,
+      "title": "DictationHUD",
+      "w": 440,
+      "x": 2380,
+      "y": 3460
+    },
+    "Foundations.dc.html": {
+      "h": 900,
+      "title": "Основи",
+      "w": 960,
+      "x": 0,
+      "y": 3460
+    },
+    "History.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Історія",
+      "w": 1280,
+      "x": 1360,
+      "y": 2100
+    },
+    "HistoryRow.dc.html": {
+      "h": 56,
+      "title": "HistoryRow",
+      "w": 420,
+      "x": 2380,
+      "y": 3604
+    },
+    "IconButton.dc.html": {
+      "h": 40,
+      "title": "IconButton",
+      "w": 40,
+      "x": 1040,
+      "y": 4020
+    },
+    "KeyCap.dc.html": {
+      "h": 40,
+      "title": "KeyCap",
+      "w": 96,
+      "x": 1040,
+      "y": 4132
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Головне вікно · живий прототип",
+      "w": 1280,
+      "x": 0,
+      "y": 1180
+    },
+    "MenuBar.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Меню в рядку меню",
+      "w": 1280,
+      "x": 4080,
+      "y": 2100
+    },
+    "MenuBarMenu.dc.html": {
+      "h": 420,
+      "title": "MenuBarMenu",
+      "w": 340,
+      "x": 2380,
+      "y": 3740
+    },
+    "Mode.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "03 · Режим запису",
+      "w": 1280,
+      "x": 2720,
+      "y": 0
+    },
+    "ModeSwitch.dc.html": {
+      "h": 40,
+      "title": "ModeSwitch",
+      "w": 300,
+      "x": 1400,
+      "y": 3460
+    },
+    "ModelCard.dc.html": {
+      "h": 68,
+      "title": "ModelCard · Parakeet",
+      "w": 420,
+      "x": 1400,
+      "y": 4236
+    },
+    "PageDots.dc.html": {
+      "h": 40,
+      "title": "PageDots",
+      "w": 120,
+      "x": 1040,
+      "y": 3916
+    },
+    "QuickHistory.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Швидка історія · правий ⇧",
+      "w": 1280,
+      "x": 4080,
+      "y": 1180
+    },
+    "QuickPicker.dc.html": {
+      "h": 520,
+      "title": "QuickPicker",
+      "w": 640,
+      "x": 2900,
+      "y": 3460
+    },
+    "RecordButton.dc.html": {
+      "h": 240,
+      "title": "RecordButton",
+      "w": 240,
+      "x": 1040,
+      "y": 3460
+    },
+    "RecordingHold.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "title": "Диктування в іншу програму · правий ⌘",
+      "w": 1280,
+      "x": 2720,
+      "y": 1180
+    },
+    "RecordingTap.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "title": "Іде запис · натискання",
+      "w": 1280,
+      "x": 1360,
+      "y": 1180
+    },
+    "Result.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Готовий текст",
+      "w": 1280,
+      "x": 0,
+      "y": 2100
+    },
+    "Segmented.dc.html": {
+      "h": 40,
+      "title": "Segmented",
+      "w": 460,
+      "x": 1400,
+      "y": 4120
+    },
+    "Settings.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Налаштування",
+      "w": 1280,
+      "x": 2720,
+      "y": 2100
+    },
+    "SettingsRow.dc.html": {
+      "h": 44,
+      "title": "SettingsRow",
+      "w": 420,
+      "x": 1400,
+      "y": 3696
+    },
+    "Sidebar.dc.html": {
+      "h": 720,
+      "title": "Sidebar",
+      "w": 240,
+      "x": 2060,
+      "y": 3460
+    },
+    "TranscriptCard.dc.html": {
+      "h": 220,
+      "title": "TranscriptCard",
+      "w": 560,
+      "x": 1400,
+      "y": 3820
+    },
+    "Waveform.dc.html": {
+      "h": 56,
+      "title": "Waveform",
+      "w": 280,
+      "x": 1040,
+      "y": 3780
+    },
+    "Welcome.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "01 · Вітання",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-24T12:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "rowOnboarding",
+    "rowApp",
+    "rowSystem"
+  ],
+  "notes": {
+    "rowApp": {
+      "kind": "title1",
+      "maxW": 5360,
+      "text": "Застосунок · macOS",
+      "w": 240,
+      "x": 0,
+      "y": 920
+    },
+    "rowOnboarding": {
+      "kind": "title1",
+      "maxW": 4000,
+      "text": "Онбординг",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    },
+    "rowSystem": {
+      "kind": "title1",
+      "maxW": 3540,
+      "text": "Основи й компоненти",
+      "w": 240,
+      "x": 0,
+      "y": 3200
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Welcome.dc.html",
+    "Access.dc.html",
+    "Mode.dc.html",
+    "RecordingTap.dc.html",
+    "RecordingHold.dc.html",
+    "QuickHistory.dc.html",
+    "Result.dc.html",
+    "History.dc.html",
+    "Settings.dc.html",
+    "MenuBar.dc.html",
+    "Foundations.dc.html",
+    "RecordButton.dc.html",
+    "Waveform.dc.html",
+    "PageDots.dc.html",
+    "IconButton.dc.html",
+    "KeyCap.dc.html",
+    "ModeSwitch.dc.html",
+    "Button.dc.html",
+    "SettingsRow.dc.html",
+    "TranscriptCard.dc.html",
+    "Segmented.dc.html",
+    "ModelCard.dc.html",
+    "Sidebar.dc.html",
+    "DictationHUD.dc.html",
+    "HistoryRow.dc.html",
+    "MenuBarMenu.dc.html",
+    "QuickPicker.dc.html"
+  ],
+  "pages": [],
+  "title": "Слово — голос у текст"
+}
