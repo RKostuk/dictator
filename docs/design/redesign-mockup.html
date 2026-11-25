@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Слово — дизайни</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+body{margin:0;padding:32px;background:#0b0e13;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#e8e9ee;-webkit-font-smoothing:antialiased}
+h1{font-size:15px;font-weight:500;color:#8b90a0;margin:0 0 10px}
+.wrap{max-width:980px;margin:0 auto}
+.w{background:#11151d;border-radius:14px;font-size:13px;display:grid;grid-template-columns:190px minmax(0,1fr);overflow:hidden;margin:0 0 40px;border:0.5px solid #232a36;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.bar{grid-column:1/-1;height:34px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#151a23}
+.dot{width:12px;height:12px;border-radius:50%;background:#3a4150}
+.sb{background:#151a23;padding:6px 12px 14px;display:flex;flex-direction:column;gap:2px}
+.ni{padding:8px 11px;border-radius:9px;color:#8b90a0;display:flex;gap:9px;align-items:center;font-size:13px}
+.ni.on{background:#202735;color:#e8e9ee}
+.ni i{font-size:16px}
+.m{padding:22px 28px;min-height:460px}
+.mu{color:#8b90a0}.t3{color:#5f6576}
+.cap{font-size:11px;color:#5f6576;letter-spacing:.03em;margin:16px 0 6px;padding-left:10px}
+.chip{padding:5px 12px;border-radius:99px;background:#1b212c;color:#8b90a0;font-size:12px;display:inline-flex;gap:6px;align-items:center}
+.chip.on{background:#2a3242;color:#e8e9ee}
+.row{display:flex;gap:10px;padding:10px;border-radius:9px;align-items:flex-start}
+.row.sel{background:#1c2230}
+.row:hover{background:#181e2a}
+.tag{font-size:11px;padding:1px 8px;border-radius:99px;background:rgba(141,180,242,.14);color:#8DB4F2}
+.k{font-size:11px;padding:1px 6px;border-radius:5px;background:#202735;color:#8b90a0;border:0.5px solid #2c3444}
+.lab{font-size:12px;color:#8b90a0;padding-top:2px}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat{text-align:center}.stat b{display:block;font-size:22px;font-weight:600}.stat span{font-size:11px;color:#5f6576}
+.vr{width:0.5px;background:#262d3a}
+@media (max-width:900px){body{padding:16px}.w{grid-template-columns:120px minmax(0,1fr)}.hist{grid-template-columns:220px minmax(0,1fr)!important}.hist>div:last-child{padding:6px 18px!important}.mt{padding:20px 22px!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+.hx-intro{font-size:12.5px;color:#7d8394;line-height:1.6;margin:0 0 16px;max-width:760px}
+.hx-set{background:#101217;border:0.5px solid #23262e;border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px 14px;align-items:center;margin:0 0 16px;font-size:12.5px}
+.hx-set .t{color:#8b90a0}
+.hx-seg{display:flex;gap:4px;flex-wrap:wrap}
+.hx-seg button{background:#191c23;color:#9aa0ae;border:0;border-radius:8px;padding:6px 11px;font:inherit;font-size:12px;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.hx-seg button.on{background:#2a2e38;color:#fff}
+.hx-sw{width:10px;height:10px;border-radius:50%}
+.hx-stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:10px}
+.hx-stage{position:relative;height:300px;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 25% 110%,#33264a 0%,#1a2038 45%,#0d1120 100%);border:0.5px solid #232a36}
+.hx-stage.pick{outline:1.5px solid rgba(255,255,255,.35);outline-offset:-1.5px}
+.hx-menubar{position:absolute;inset:0 0 auto 0;height:28px;background:rgba(14,16,22,.55);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:11.5px;color:#e9ebf1}
+.hx-label{position:absolute;left:12px;bottom:10px;font-size:11px;color:#a9afbd;background:rgba(10,12,16,.55);padding:3px 8px;border-radius:6px}
+.hx-dock{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;width:200px;height:30px;border-radius:10px;background:rgba(255,255,255,.08);border:0.5px solid rgba(255,255,255,.08)}
+
+/* shared look */
+.hx-viz{display:flex;align-items:center;gap:7px;height:16px}
+.hx-time{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
+.hx-muted{font-weight:500;color:#aab0bd}
+.hx-bars{display:flex;gap:2.5px;align-items:center;height:16px}
+.hx-bars i{display:block;width:2.5px;border-radius:2px;background:var(--acc);height:3px}
+.hx-wave{width:56px;height:16px}
+.hx-wave path{fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round}
+.hx-pdot{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
+.hx-ring{position:relative;width:16px;height:16px;display:flex;align-items:center;justify-content:center}
+.hx-ring b{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--acc);opacity:.5}
+.hx-spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;animation:hxspin .8s linear infinite}
+@keyframes hxspin{to{transform:rotate(360deg)}}
+
+/* island */
+.hx-island{position:absolute;top:0;left:50%;transform:translateX(-50%);height:28px;width:120px;background:#000;border-radius:0 0 11px 11px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;transition:width .5s cubic-bezier(.2,.9,.25,1.1),height .45s cubic-bezier(.2,.9,.25,1.1),border-radius .45s;z-index:2}
+.hx-island.open{width:250px}
+.hx-island.tall{height:78px;border-radius:0 0 20px 20px;align-items:flex-start;padding-top:6px}
+.hx-island .side{display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .2s .18s}
+.hx-island.open .side{opacity:1}
+.hx-iglow{position:absolute;top:0;left:50%;transform:translateX(-50%);width:230px;height:60px;border-radius:50%;background:var(--acc);filter:blur(26px);opacity:0;pointer-events:none;z-index:1}
+
+/* capsule (graphite, not pure black) */
+.hx-cwrap{position:absolute;left:50%;bottom:50px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
+.hx-cap{position:relative;display:flex;align-items:center;gap:10px;height:40px;padding:0 14px 0 6px;min-width:200px;border-radius:99px;background:#15171d;border:0.5px solid rgba(255,255,255,.09);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);z-index:2;transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.25,1.1)}
+.hx-cap.hidden{opacity:0;transform:translateY(10px) scale(.96)}
+.hx-stop{width:28px;height:28px;border-radius:50%;background:#252831;display:flex;align-items:center;justify-content:center;flex:none}
+.hx-stop i{width:9px;height:9px;border-radius:2.5px;background:var(--acc);display:block}
+.hx-cglow{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:230px;height:34px;border-radius:50%;background:var(--acc);filter:blur(18px);opacity:0;pointer-events:none;z-index:1}
+.hx-bubble{max-width:300px;background:#15171d;border:0.5px solid rgba(255,255,255,.09);border-radius:14px;padding:9px 13px;font-size:12.5px;line-height:1.45;color:#fff;text-align:center;opacity:0;transition:opacity .25s;z-index:2}
+.hx-bubble.on{opacity:1}
+.hx-itext{position:absolute;left:14px;right:14px;top:31px;font-size:12px;line-height:1.4;color:#fff;text-align:center;opacity:0;transition:opacity .25s .2s;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 35%)}
+.hx-island.tall .hx-itext{opacity:1}
+.hx-dim{opacity:.45}
+.hx-states{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}
+.hx-states button{background:#191c23;color:#9aa0ae;border:0;border-radius:99px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
+.hx-states button.on{background:#2a2e38;color:#fff}
+.hx-note{font-size:11.5px;color:#6b7182;margin:6px 2px 40px;line-height:1.6}
+@media (max-width:900px){.hx-stages{grid-template-columns:1fr}}
+</style>
+
+<h1>А · Вигляд запису — капсула і острівець в одному стилі</h1>
+<p class="hx-intro">Обидва варіанти тепер з однієї родини: графітовий фон (не чисто чорний — #15171d), тонка світла рамка, один акцентний колір, однакові смужки голосу і те саме «почервоніння», що пульсує з голосом. Острівець у центрі лишається чисто чорним, бо зливається з вирізом камери. Нижче — так це виглядатиме в Налаштуваннях; перемикай, обидва екрани змінюються одразу.</p>
+
+<div class="hx-set" id="hxSet">
+  <div class="t">Де показувати</div>
+  <div class="hx-seg" data-k="place"><button data-v="island" class="on">Острівець біля вирізу</button><button data-v="capsule">Капсула знизу</button></div>
+  <div class="t">Голос</div>
+  <div class="hx-seg" data-k="viz"><button data-v="bars" class="on">Смужки</button><button data-v="wave">Хвиля</button><button data-v="dot">Крапка</button><button data-v="ring">Кільце</button></div>
+  <div class="t">Світіння від голосу</div>
+  <div class="hx-seg" data-k="glow"><button data-v="soft" class="on">М’яке</button><button data-v="strong">Яскраве</button><button data-v="off">Вимкнено</button></div>
+  <div class="t">Колір запису</div>
+  <div class="hx-seg" data-k="acc"><button data-v="#f0806a" class="on"><span class="hx-sw" style="background:#f0806a"></span>Корал</button><button data-v="#ff453a"><span class="hx-sw" style="background:#ff453a"></span>Червоний</button><button data-v="#ffb340"><span class="hx-sw" style="background:#ffb340"></span>Бурштин</button><button data-v="#f2f2f2"><span class="hx-sw" style="background:#f2f2f2"></span>Білий</button></div>
+  <div class="t">Живий текст</div>
+  <div class="hx-seg" data-k="live"><button data-v="on" class="on">Показувати</button><button data-v="off">Ні</button></div>
+</div>
+
+<div class="hx-states" id="hxStates"><button data-s="rec" class="on">Запис</button><button data-s="mic">Мікрофон вмикається</button><button data-s="proc">Розпізнаю</button><button data-s="done">Готово</button><button data-s="meet">Мітинг</button><button data-s="idle">Спокій</button></div>
+
+<div class="hx-stages">
+  <div class="hx-stage" id="stIsland">
+    <div class="hx-menubar"><span><b>Telegram</b>&nbsp;&nbsp; Файл</span><span>Wi‑Fi&nbsp;&nbsp; 100%&nbsp;&nbsp; Ср 14:52</span></div>
+    <div class="hx-iglow" id="iGlow"></div>
+    <div class="hx-island" id="island"><div class="side" id="iL"></div><div class="side" id="iR"></div><div class="hx-itext" id="iText"></div></div>
+    <div class="hx-dock"></div>
+    <div class="hx-label">Острівець біля вирізу</div>
+  </div>
+  <div class="hx-stage" id="stCapsule">
+    <div class="hx-menubar"><span><b>Telegram</b>&nbsp;&nbsp; Файл</span><span>Wi‑Fi&nbsp;&nbsp; 100%&nbsp;&nbsp; Ср 14:52</span></div>
+    <div class="hx-cglow" id="cGlow"></div>
+    <div class="hx-cwrap"><div class="hx-bubble" id="cText"></div><div class="hx-cap" id="cap"><div class="hx-stop"><i></i></div><div class="hx-viz" id="cL" style="flex:1"></div><div id="cR"></div></div></div>
+    <div class="hx-dock"></div>
+    <div class="hx-label">Капсула знизу (поточна, але графітова)</div>
+  </div>
+</div>
+<p class="hx-note">Голос тут імітований. «Світіння» — те саме почервоніння, що зараз під капсулою: дихає з гучністю. Для мітингу колір завжди синій і без світіння, щоб не відволікати під час дзвінка. Клік по острівцю чи квадратику капсули — зупинити запис.</p>
+
+<script>
+(()=>{
+const cfg={place:'island',viz:'bars',glow:'soft',acc:'#f0806a',live:'on'};
+let state='rec',level=0,target=0,t0=performance.now(),secs=0,phrase=0;
+const $=id=>document.getElementById(id);
+const words='Давай в дизайн додамо невелику статистику, прикольно. На першому екрані. Перша ідея не губити записи — звучить кул.'.split(' ');
+document.querySelectorAll('#hxSet .hx-seg').forEach(seg=>seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cfg[seg.dataset.k]=b.dataset.v;render();}));
+document.querySelectorAll('#hxStates button').forEach(b=>b.onclick=()=>setState(b.dataset.s));
+$('island').onclick=$('cap').onclick=()=>{if(state==='rec'){setState('proc');setTimeout(()=>setState('done'),1000)}};
+function setState(s){state=s;secs=s==='meet'?754:0;phrase=0;t0=performance.now();
+  document.querySelectorAll('#hxStates button').forEach(x=>x.classList.toggle('on',x.dataset.s===s));
+  if(s==='done')setTimeout(()=>{if(state==='done')setState('idle')},1400);render();}
+function vizHTML(){
+  if(cfg.viz==='bars')return '<span class="hx-bars">'+'<i></i>'.repeat(7)+'</span>';
+  if(cfg.viz==='wave')return '<svg class="hx-wave" viewBox="0 0 56 16"><path/></svg>';
+  if(cfg.viz==='dot')return '<span class="hx-pdot"></span>';
+  return '<span class="hx-ring"><b></b><span class="hx-pdot" style="width:6px;height:6px"></span></span>';
+}
+function clock(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function render(){
+  const acc=state==='meet'?'#8DB4F2':cfg.acc;
+  document.querySelectorAll('.hx-stage').forEach(e=>e.style.setProperty('--acc',acc));
+  $('stIsland').classList.toggle('pick',cfg.place==='island');$('stCapsule').classList.toggle('pick',cfg.place==='capsule');
+  const isl=$('island'),cap=$('cap');
+  const active=state!=='idle';
+  isl.classList.toggle('open',active);
+  isl.classList.toggle('tall',state==='rec'&&cfg.live==='on');
+  cap.classList.toggle('hidden',!active);
+  let L='',R='';
+  if(state==='rec'){L='<span class="hx-pdot" style="'+(cfg.viz==='dot'||cfg.viz==='ring'?'display:none':'')+'"></span>'+vizHTML();R='<span class="hx-time" data-clock="1">0:00</span>'}
+  if(state==='mic'){L='<span class="hx-spin" style="border-top-color:'+acc+'"></span>';R='<span class="hx-time hx-muted">мікрофон…</span>'}
+  if(state==='proc'){L='<span class="hx-spin"></span>';R='<span class="hx-time hx-muted">Розпізнаю</span>'}
+  if(state==='done'){L='<span style="color:#7fd49b;font-size:13px">✓</span>';R='<span class="hx-time hx-muted">Вставлено</span>'}
+  if(state==='meet'){L='<span class="hx-pdot"></span><span style="font-size:11.5px;font-weight:600;color:#9fb9ef">Мітинг</span>';R='<span class="hx-time" data-clock="1">12:34</span>'}
+  $('iL').innerHTML=L;$('iR').innerHTML=R;
+  $('cL').innerHTML=state==='rec'?vizHTML():(state==='meet'?'<span style="font-size:11.5px;font-weight:600;color:#9fb9ef">Мітинг</span>':L);
+  $('cR').innerHTML=R;
+  $('cText').classList.toggle('on',state==='rec'&&cfg.live==='on');
+}
+function frame(now){
+  const t=(now-t0)/1000;
+  if(state==='rec'||state==='meet'){
+    if(Math.random()<0.06)target=Math.random()<0.25?0.05:0.35+Math.random()*0.65;
+    secs=(state==='meet'?754:0)+t;
+  }else target=0;
+  level+=(target-level)*0.18;
+  const lv=state==='meet'?Math.min(level,0.5):level;
+  document.querySelectorAll('.hx-bars').forEach(b=>[...b.children].forEach((i,k)=>{
+    const v=Math.min(1,lv*1.25*(0.55+0.45*Math.abs(Math.sin(t*7+k*1.7)))*(1-Math.abs(k-3)/8));i.style.height=(3+13*v)+'px'}));
+  document.querySelectorAll('.hx-wave path').forEach(p=>{let d='M0 8';for(let x=0;x<=56;x+=2){d+=' L'+x+' '+(8+Math.sin(x/5+t*8)*6*lv*Math.sin(Math.PI*x/56)).toFixed(1)}p.setAttribute('d',d)});
+  document.querySelectorAll('.hx-stage .hx-pdot').forEach(d=>d.style.transform=(cfg.viz==='dot'&&state==='rec')?'scale('+(1+lv*1.1)+')':'');
+  document.querySelectorAll('.hx-ring b').forEach(r=>{r.style.transform='scale('+(0.6+lv*0.8)+')';r.style.opacity=0.2+lv*0.6});
+  const g=(state==='rec'&&cfg.glow!=='off')?(cfg.glow==='strong'?0.25+lv*0.6:0.08+lv*0.35):0;
+  const isl=$('island');
+  isl.style.boxShadow=g?'0 '+(4+lv*6).toFixed(1)+'px '+(14+lv*34).toFixed(1)+'px color-mix(in srgb, var(--acc) '+Math.round(g*100)+'%, transparent)':'none';
+  $('iGlow').style.top=(isl.offsetHeight-28)+'px';
+  $('iGlow').style.opacity=g*0.8;$('iGlow').style.transform='translateX(-50%) scale('+(0.85+lv*0.3)+')';
+  $('cGlow').style.opacity=g;$('cGlow').style.transform='translateX(-50%) scale('+(0.9+lv*0.2)+')';
+  $('cap').style.borderColor=state==='rec'&&cfg.glow!=='off'?'color-mix(in srgb, var(--acc) '+Math.round(10+lv*45)+'%, rgba(255,255,255,.09))':'';
+  document.querySelectorAll('[data-clock]').forEach(e=>e.textContent=clock(secs));
+  if(state==='rec'){const n=Math.min(words.length,Math.floor(t*2.2)%(words.length+6));
+    const shown=words.slice(Math.max(0,n-11),n),last=shown.slice(-3).join(' '),first=shown.slice(0,-3).join(' ');
+    const html=first+' <span class="hx-dim">'+last+'</span>';$('iText').innerHTML=html;$('cText').innerHTML=html||'Слухаю…';}
+  requestAnimationFrame(frame);
+}
+render();requestAnimationFrame(frame);
+})();
+</script>
+
+
+<style>
+.ex-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:8px}
+.ex-stage{position:relative;height:430px;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 25% 110%,#33264a 0%,#1a2038 45%,#0d1120 100%);border:0.5px solid #232a36}
+.ex-isl{position:absolute;top:0;left:50%;transform:translateX(-50%);width:270px;height:30px;background:#000;border-radius:0 0 12px 12px;overflow:hidden;cursor:pointer;transition:width .45s cubic-bezier(.2,.9,.25,1.08),height .45s cubic-bezier(.2,.9,.25,1.08),border-radius .4s;z-index:3;color:#fff}
+.ex-isl.open{width:470px;height:360px;border-radius:0 0 26px 26px;cursor:default}
+.ex-bar{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:12px}
+.ex-bar .l,.ex-bar .r{display:flex;align-items:center;gap:7px}
+.ex-dot{width:7px;height:7px;border-radius:50%}
+.ex-body{padding:4px 16px 14px;opacity:0;transition:opacity .2s;display:flex;flex-direction:column;gap:10px;height:330px}
+.ex-isl.open .ex-body{opacity:1;transition:opacity .25s .2s}
+.ex-meters{display:flex;gap:14px;font-size:11px;color:#9aa0ae;align-items:center}
+.ex-m{display:flex;gap:6px;align-items:center}
+.ex-m b{display:block;width:42px;height:4px;border-radius:2px;background:#22252c;overflow:hidden;position:relative}
+.ex-m b i{position:absolute;inset:0 auto 0 0;border-radius:2px;width:40%}
+.ex-scroll{flex:1;overflow-y:auto;background:#0d0f13;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.5;scrollbar-width:thin;scrollbar-color:#333 transparent}
+.ex-line{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;margin-bottom:7px}
+.ex-who{font-size:11px;font-weight:600;padding-top:1px;color:#9aa0ae;white-space:nowrap}
+.ex-me{color:#f29a8a}
+.ex-mark{color:#ffcf6b;font-size:11.5px;margin:2px 0 8px}
+.ex-note{color:#c9d3ff;font-size:11.5px;margin:2px 0 8px}
+.ex-live{color:#fff}.ex-live span{opacity:.45}
+.ex-input{display:flex;gap:8px;align-items:center;background:#16181e;border-radius:10px;padding:0 10px;height:32px;font-size:12px;color:#6b7182}
+.ex-input input{flex:1;background:transparent;border:0;outline:0;color:#fff;font:inherit;font-size:12px}
+.ex-btns{display:flex;gap:6px}
+.ex-btns button{flex:1;background:#1a1c22;color:#d6dae3;border:0;border-radius:11px;height:40px;font:inherit;font-size:11.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ex-btns button:hover{background:#23262e}
+.ex-btns button .i{font-size:14px;line-height:1}
+.ex-btns button.on{background:#3a2a1a;color:#ffcf6b}
+.ex-btns button.stop{background:rgba(240,128,106,.16);color:#f29a8a}
+.ex-btns button.stop.blue{background:rgba(141,180,242,.16);color:#9fb9ef}
+.ex-muted{display:none;font-size:11px;color:#ffcf6b;background:rgba(255,207,107,.1);padding:3px 8px;border-radius:99px}
+.ex-isl.mute .ex-muted{display:inline-block}
+.ex-recent{display:flex;flex-direction:column;gap:4px}
+.ex-recent div{display:flex;justify-content:space-between;gap:10px;background:#121419;border-radius:9px;padding:7px 10px;font-size:12px}
+.ex-recent div span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6dae3}
+.ex-recent div span:last-child{color:#6b7182;flex:none}
+.ex-ideas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 40px}
+.ex-idea{background:#101217;border:0.5px solid #23262e;border-radius:12px;padding:11px 13px;font-size:12px;line-height:1.55;color:#9aa0ae}
+.ex-idea b{display:block;color:#e8e9ee;font-weight:600;margin-bottom:3px;font-size:12.5px}
+.ex-idea .tag{float:right}
+@media (max-width:900px){.ex-ideas{grid-template-columns:1fr}.ex-isl.open{width:min(470px,94%)}}
+</style>
+
+<h1>Е · Острівець, що розгортається — міні-панель по кліку</h1>
+<p class="hx-intro">Клік по острівцю — він «стікає» вниз у панель (як Dynamic Island на iPhone). Клік поза панеллю або Esc — згортається назад. Перемкни мітинг / диктування, натискай кнопки — макет живий.</p>
+<div class="hx-states" id="exModes"><button data-m="meet" class="on">Мітинг</button><button data-m="dict">Диктування</button></div>
+<div class="ex-wrap">
+<div class="ex-stage" id="exStage">
+  <div class="hx-menubar"><span><b>Zoom</b>&nbsp;&nbsp; Зустріч</span><span>Wi‑Fi&nbsp;&nbsp; 100%&nbsp;&nbsp; Ср 14:52</span></div>
+  <div class="ex-isl" id="exIsl">
+    <div class="ex-bar"><div class="l" id="exL"></div><div class="r" id="exR"></div></div>
+    <div class="ex-body" id="exBody"></div>
+  </div>
+  <div class="hx-label">Клікни на острівець ↑</div>
+</div>
+</div>
+
+<div class="ex-ideas">
+  <div class="ex-idea"><span class="tag" style="background:rgba(127,212,155,.12);color:#7fd49b">легко</span><b>Вимкнути мій мікрофон</b>Твоя доріжка пише тишу, дзвінок — далі. Для «секундочку, вибачте» чи кашлю. Видно жовту мітку «мікрофон вимкнено».</div>
+  <div class="ex-idea"><span class="tag" style="background:rgba(127,212,155,.12);color:#7fd49b">легко</span><b>Пауза / Продовжити</b>Обидві доріжки стоять, мітинг лишається одним записом. Для перерви чи конфіденційної частини.</div>
+  <div class="ex-idea"><span class="tag" style="background:rgba(127,212,155,.12);color:#7fd49b">легко</span><b>★ Позначити момент</b>Одна кнопка — «це важливо». У розмові з’являється ★ з часом, а підсумок обов’язково враховує цей шматок.</div>
+  <div class="ex-idea"><span class="tag" style="background:rgba(127,212,155,.12);color:#7fd49b">легко</span><b>Швидка нотатка</b>Пишеш рядок під час дзвінка («Оля — тексти до пт») — він стає в розмову на своє місце і йде в підсумок. Як у Granola, тільки без окремого вікна.</div>
+  <div class="ex-idea"><span class="tag" style="background:rgba(255,179,64,.12);color:#ffb340">складніше</span><b>Розмова наживо</b>Щоб бачити й гортати текст мітингу під час дзвінка, треба розпізнавати шматками у фоні (кожні ~15 с). Плюс: після «Стоп» мітинг готовий майже одразу, без довгої обробки. Мінус: модель працює весь дзвінок (трохи батареї).</div>
+  <div class="ex-idea"><span class="tag" style="background:rgba(127,212,155,.12);color:#7fd49b">легко</span><b>Диктування: Скасувати / Готово</b>«Скасувати» — викинути без вставки (як Esc), «Готово» — вставити. Плюс 3 останні записи: клік — вставити, щоб не відкривати історію.</div>
+</div>
+
+<script>
+(()=>{
+const isl=document.getElementById('exIsl'),L=document.getElementById('exL'),R=document.getElementById('exR'),B=document.getElementById('exBody');
+let mode='meet',open=false,muted=false,paused=false,sec=754,dsec=9,lines=[],li=0;
+const convo=[['Співрозмовник 1','Добре, тоді по релізу — що з оплатою?'],['Я','Оплата ще не готова, думаю треба тиждень.'],['Співрозмовник 2','А тексти для сторінки хто робить?'],['Співрозмовник 1','Оля обіцяла до п’ятниці.'],['Я','Тоді реліз ставимо на друге грудня, норм?'],['Співрозмовник 2','Так, підходить. Я ще перевірю звук у Zoom.'],['Співрозмовник 1','Супер, тоді на цьому все по релізу.']];
+const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+document.querySelectorAll('#exModes button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#exModes button').forEach(x=>x.classList.toggle('on',x===b));muted=paused=false;isl.classList.remove('mute');render(true)});
+isl.onclick=e=>{if(!open){open=true;isl.classList.add('open');render(true);e.stopPropagation()}};
+document.getElementById('exStage').onclick=e=>{if(open&&!isl.contains(e.target)){open=false;isl.classList.remove('open')}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){open=false;isl.classList.remove('open')}});
+function bar(){
+  if(mode==='meet'){L.innerHTML='<span class="ex-dot" style="background:#8DB4F2"></span><span style="font-weight:600;color:#9fb9ef">'+(paused?'Пауза':'Мітинг')+'</span><span class="ex-muted">мікрофон вимкнено</span>';R.innerHTML='<span style="font-weight:600;font-variant-numeric:tabular-nums">'+clock(sec)+'</span>'}
+  else{L.innerHTML='<span class="ex-dot" style="background:#f0806a"></span><span class="hx-bars" id="exBars">'+'<i></i>'.repeat(6)+'</span>';R.innerHTML='<span style="font-weight:600;font-variant-numeric:tabular-nums">'+clock(dsec)+'</span>'}
+}
+function render(full){
+  bar();
+  if(!full)return;
+  if(mode==='meet'){
+    B.innerHTML='<div class="ex-meters"><span class="ex-m">Я <b><i id="mMe" style="background:#f0806a"></i></b></span><span class="ex-m">Співрозмовники <b><i id="mThem" style="background:#8DB4F2"></i></b></span><span style="margin-left:auto">наживо · ~10 с затримки</span></div>'+
+    '<div class="ex-scroll" id="exScroll"></div>'+
+    '<div class="ex-input">✎ <input id="exNote" placeholder="Швидка нотатка — Enter, щоб додати"></div>'+
+    '<div class="ex-btns"><button id="bMute"><span class="i">🎙︎</span>Мій мікрофон</button><button id="bPause"><span class="i">❚❚</span>Пауза</button><button id="bMark"><span class="i">★</span>Позначити</button><button class="stop blue" id="bStop"><span class="i">■</span>Зупинити</button></div>';
+    const sc=document.getElementById('exScroll');
+    sc.innerHTML=lines.map(x=>x).join('')||'';
+    document.getElementById('bMute').onclick=()=>{muted=!muted;isl.classList.toggle('mute',muted);document.getElementById('bMute').classList.toggle('on',muted);bar()};
+    document.getElementById('bPause').onclick=()=>{paused=!paused;const b=document.getElementById('bPause');b.classList.toggle('on',paused);b.innerHTML=paused?'<span class="i">▶</span>Продовжити':'<span class="i">❚❚</span>Пауза';bar()};
+    document.getElementById('bMark').onclick=()=>{push('<div class="ex-mark">★ '+clock(sec)+' — важливий момент</div>')};
+    document.getElementById('exNote').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){push('<div class="ex-note">✎ '+clock(sec)+' — '+e.target.value.replace(/</g,'&lt;')+'</div>');e.target.value=''}};
+    document.getElementById('bStop').onclick=()=>{B.innerHTML='<div style="margin:auto;text-align:center;color:#9aa0ae;font-size:12.5px"><div style="font-size:20px;color:#7fd49b">✓</div>Мітинг зупинено — підсумок майже готовий<br><span style="color:#6b7182">відкриється в історії</span></div>';setTimeout(()=>{open=false;isl.classList.remove('open')},1600)};
+  }else{
+    B.innerHTML='<div class="ex-scroll ex-live" id="exDict" style="font-size:14px;line-height:1.55;flex:1">Давай подумаємо над дечим іншим. Я хочу зверху зробити прям якусь менюшку, щоб при кліку <span>можна було переглянути…</span></div>'+
+    '<div class="ex-btns"><button><span class="i">✕</span>Скасувати</button><button><span class="i">❚❚</span>Пауза</button><button class="stop"><span class="i">↩</span>Готово — вставити</button></div>'+
+    '<div style="font-size:11px;color:#6b7182;margin-top:2px">ОСТАННІ — клік, щоб вставити</div>'+
+    '<div class="ex-recent"><div><span>Слухай, давай тільки заберемо, щоб при кліку…</span><span>21:52</span></div><div><span>Акції ЕТ падають · мітинг</span><span>21:49</span></div><div><span>А що я маю на увазі? Що я тут клікаю…</span><span>21:47</span></div></div>';
+  }
+}
+function push(html){lines.push(html);const sc=document.getElementById('exScroll');if(sc){sc.insertAdjacentHTML('beforeend',html);sc.scrollTop=sc.scrollHeight}}
+setInterval(()=>{
+  if(mode==='meet'&&!paused){sec++;if(sec%3===0&&li<convo.length*3){const [w,t]=convo[li%convo.length];li++;if(!(muted&&w==='Я'))push('<div class="ex-line"><span class="ex-who'+(w==='Я'?' ex-me':'')+'">'+w+'</span><span>'+t+'</span></div>')}}
+  if(mode==='dict')dsec++;
+  bar();
+},1000);
+setInterval(()=>{
+  const me=document.getElementById('mMe'),th=document.getElementById('mThem');
+  if(me)me.style.width=(muted||paused?0:20+Math.random()*70)+'%';
+  if(th)th.style.width=(paused?0:10+Math.random()*80)+'%';
+  const bars=document.getElementById('exBars');if(bars)[...bars.children].forEach(i=>i.style.height=(3+Math.random()*10)+'px');
+},140);
+for(let k=0;k<4;k++){const [w,t]=convo[k];lines.push('<div class="ex-line"><span class="ex-who'+(w==='Я'?' ex-me':'')+'">'+w+'</span><span>'+t+'</span></div>')}li=4;
+render(true);
+})();
+</script>
+
+<style>
+.sm-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:10px}
+.sm-card{background:#11151d;border:0.5px solid #232a36;border-radius:14px;padding:18px 20px;font-size:13px;line-height:1.6}
+.sm-h{font-size:11px;letter-spacing:.06em;color:#6b7182;margin:16px 0 7px}
+.sm-h:first-child{margin-top:0}
+.sm-tldr{font-size:14px;line-height:1.65;color:#e8e9ee}
+.sm-li{display:flex;gap:9px;margin:5px 0;color:#c3cad6}
+.sm-li .b{width:5px;height:5px;border-radius:50%;background:#8b90a0;margin-top:9px;flex:none}
+.sm-task{display:flex;gap:9px;align-items:flex-start;margin:6px 0;color:#d6dae3}
+.sm-box{width:14px;height:14px;border-radius:4px;border:1.5px solid #4a5162;margin-top:3px;flex:none}
+.sm-own{font-size:11px;color:#9fb9ef;background:rgba(141,180,242,.12);border-radius:99px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+.sm-star{background:rgba(255,207,107,.07);border:0.5px solid rgba(255,207,107,.25);border-radius:11px;padding:9px 12px;margin:6px 0}
+.sm-star .t{font-size:11px;color:#ffcf6b;font-weight:600}
+.sm-note{background:rgba(201,211,255,.07);border:0.5px solid rgba(201,211,255,.22);border-radius:11px;padding:9px 12px;margin:6px 0}
+.sm-note .t{font-size:11px;color:#c9d3ff;font-weight:600}
+.sm-q{color:#aab0bd;font-size:12.5px;margin-top:3px}
+.sm-link{font-size:11px;color:#8b90a0;margin-top:4px}
+.cv-line{display:grid;grid-template-columns:110px minmax(0,1fr) 26px;gap:10px;padding:7px 8px;border-radius:9px;align-items:start}
+.cv-line:hover{background:#161a22}
+.cv-line:hover .cv-add{opacity:1}
+.cv-who{font-size:11.5px;font-weight:600;color:#8b90a0;padding-top:2px}
+.cv-me{color:#f29a8a}
+.cv-add{opacity:0;width:24px;height:24px;border-radius:50%;background:#232833;color:#c9d3ff;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer}
+.cv-marked{background:rgba(255,207,107,.06);box-shadow:inset 2px 0 0 #ffcf6b}
+.cv-chip{display:inline-block;font-size:10.5px;color:#ffcf6b;background:rgba(255,207,107,.12);border-radius:99px;padding:0 7px;margin-left:6px}
+.cv-cmt{margin:2px 0 6px 128px;background:rgba(201,211,255,.08);border-left:2px solid #c9d3ff;border-radius:0 9px 9px 0;padding:7px 10px;font-size:12px;color:#d6dcff}
+.cv-cmt .m{font-size:10.5px;color:#8c95c7}
+.cv-input{margin:2px 0 6px 128px;display:flex;gap:8px;align-items:center;background:#16181e;border:1px solid #4b5aa8;border-radius:9px;padding:0 10px;height:32px;font-size:12px;color:#fff}
+.caret{display:inline-block;width:1.5px;height:14px;background:#fff;animation:blink 1s steps(2) infinite;vertical-align:-2px}
+@keyframes blink{50%{opacity:0}}
+.fc-isl{width:470px;max-width:100%;margin:0 auto;background:#000;border-radius:0 0 26px 26px;padding:0 16px 14px;color:#fff;font-size:12px}
+.fc-bar{height:30px;display:flex;align-items:center;justify-content:space-between}
+.fc-in{display:flex;gap:8px;align-items:center;background:#16181e;border:1px solid #4b5aa8;box-shadow:0 0 0 3px rgba(75,90,168,.25);border-radius:10px;padding:0 10px;height:34px}
+@media (max-width:900px){.sm-grid{grid-template-columns:1fr}}
+</style>
+
+<h1>Є · Підсумок мітингу, важливі моменти й коментарі</h1>
+<p class="hx-intro">Три зміни. 1) Відкриваєш панель на мітингу — курсор уже в полі нотатки, можна одразу писати. 2) Підсумок від Apple Intelligence повноцінніший: «Коротко», рішення, задачі з людьми, а ★-моменти й коментарі — окремими підсвіченими блоками. 3) Коментарі: під час дзвінка — з острівця, після — наведи на будь-який рядок розмови і натисни «＋».</p>
+
+<div class="sm-card" style="margin-bottom:14px;background:transparent;border:0;padding:0">
+  <div class="fc-isl">
+    <div class="fc-bar"><span style="display:flex;gap:6px;align-items:center"><span style="width:7px;height:7px;border-radius:50%;background:#8DB4F2"></span><b style="color:#9fb9ef;font-size:11px">Мітинг</b></span><span style="font-weight:600">14:27 <span style="display:inline-flex;width:18px;height:18px;border-radius:50%;background:#2a2c33;align-items:center;justify-content:center;vertical-align:middle;margin-left:4px"><i style="width:6px;height:6px;background:#8DB4F2;border-radius:1.5px;display:block"></i></span></span></div>
+    <div style="height:70px;background:#0d0f13;border-radius:12px;margin:4px 0 8px;padding:8px 10px;color:#aab0bd">… <b style="color:#8b90a0">Оля</b> Тексти зроблю до п’ятниці.</div>
+    <div class="fc-in">✎ <span>Оля бере тексти<span class="caret"></span></span></div>
+    <div style="font-size:10.5px;color:#6b7182;margin-top:6px;text-align:center">Курсор уже тут · Enter — додати · Esc — закрити, фокус повернеться в Zoom</div>
+  </div>
+</div>
+
+<div class="sm-grid">
+  <div class="sm-card">
+    <div style="display:flex;gap:6px;margin-bottom:10px"><span class="chip on">Підсумок</span><span class="chip">Розмова</span></div>
+    <div style="font-size:20px;font-weight:600;margin-bottom:2px">Реліз переносимо на 2 грудня</div>
+    <div class="mu" style="font-size:12px;margin-bottom:12px">Сьогодні, 14:12 · 37 хв · Я, Оля, Співрозмовник 2</div>
+    <div class="sm-h">КОРОТКО</div>
+    <div class="sm-tldr">Оплата не готова — команді потрібен ще тиждень на тестування, тому реліз зсувається з 25 листопада на 2 грудня. Тексти для сторінки готує Оля. Звук на дзвінках треба перевірити до вівторка.</div>
+    <div class="sm-h">РІШЕННЯ</div>
+    <div class="sm-li"><span class="b"></span>Реліз — 2 грудня</div>
+    <div class="sm-li"><span class="b"></span>Іконку оновлюємо в цьому ж релізі</div>
+    <div class="sm-h">ЗАДАЧІ</div>
+    <div class="sm-task"><span class="sm-box"></span><span>Тексти для сторінки<span class="sm-own">Оля · до пт</span></span></div>
+    <div class="sm-task"><span class="sm-box"></span><span>Перевірити звук у Zoom і Meet<span class="sm-own">Я</span></span></div>
+    <div class="sm-task"><span class="sm-box"></span><span>Зменшити модель на диску<span class="sm-own">Співрозмовник 2</span></span></div>
+  </div>
+  <div class="sm-card">
+    <div class="sm-h">★ ВАЖЛИВІ МОМЕНТИ · 2</div>
+    <div class="sm-star"><div class="t">★ 08:14</div><div class="sm-q">«Оплата ще не готова, думаю треба тиждень на тестування» — Співрозмовник 2</div><div class="sm-link">Відкрити в розмові →</div></div>
+    <div class="sm-star"><div class="t">★ 21:40</div><div class="sm-q">«Тоді реліз ставимо на друге грудня» — Я</div><div class="sm-link">Відкрити в розмові →</div></div>
+    <div class="sm-h">✎ КОМЕНТАРІ · 2</div>
+    <div class="sm-note"><div class="t">✎ 12:03 · під час дзвінка</div><div style="color:#e2e6ff">Оля бере тексти</div><div class="sm-q">до «Тексти зроблю до п’ятниці» — Оля</div></div>
+    <div class="sm-note"><div class="t">✎ 30:55 · додано після</div><div style="color:#e2e6ff">Спитати про бюджет на рекламу</div><div class="sm-q">до «А що з маркетингом?» — Співрозмовник 2</div></div>
+    <div style="font-size:11px;color:#6b7182;margin-top:10px">Створено на цьому Mac моделлю Apple · ★ і коментарі враховано в підсумку</div>
+  </div>
+</div>
+
+<div class="sm-card" style="margin-bottom:8px">
+  <div style="display:flex;gap:6px;margin-bottom:12px"><span class="chip">Підсумок</span><span class="chip on">Розмова</span><span style="margin-left:auto;font-size:11.5px;color:#6b7182">наведи на рядок → ＋ коментар</span></div>
+  <div class="cv-line"><span class="cv-who">Співрозмовник 1</span><span>Добре, тоді по релізу — що з оплатою?</span><span class="cv-add">＋</span></div>
+  <div class="cv-line cv-marked"><span class="cv-who">Співрозмовник 2</span><span>Оплата ще не готова, думаю треба тиждень на тестування.<span class="cv-chip">★ 08:14</span></span><span class="cv-add">＋</span></div>
+  <div class="cv-line"><span class="cv-who">Оля</span><span>Тексти для сторінки зроблю до п’ятниці.</span><span class="cv-add">＋</span></div>
+  <div class="cv-cmt"><div class="m">✎ 12:03 · під час дзвінка</div>Оля бере тексти</div>
+  <div class="cv-line" style="background:#161a22"><span class="cv-who cv-me">Я</span><span>Тоді реліз ставимо на друге грудня, норм?</span><span class="cv-add" style="opacity:1">＋</span></div>
+  <div class="cv-input">✎ <span>Перенести анонс у соцмережах теж<span class="caret"></span></span><span style="margin-left:auto;font-size:10.5px;color:#6b7182">Enter — зберегти</span></div>
+  <div class="cv-line"><span class="cv-who">Співрозмовник 2</span><span>Так, підходить. Я ще перевірю звук у Zoom.</span><span class="cv-add">＋</span></div>
+</div>
+<p class="hx-note">Підсумок пишеться після «Стоп»: модель отримує розмову з позначками ★ і коментарями і повертає «Коротко», рішення й задачі з власниками. Додав коментар пізніше — кнопка «Оновити підсумок». ★-рядок у розмові підсвічено жовтою смужкою, коментарі — синьо-фіолетові картки під своїм рядком.</p>
+
+<h1>Б · Головне вікно — перший екран — зі статистикою</h1>
+<div class="w">
+<div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+<div class="sb"><div class="ni on"><i class="ti ti-microphone"></i>Запис</div><div class="ni"><i class="ti ti-clock"></i>Історія</div><div class="ni"><i class="ti ti-adjustments"></i>Налаштування</div></div>
+<div class="m" style="display:flex;flex-direction:column;align-items:center">
+<div style="display:flex;gap:28px;justify-content:center;padding:6px 0 0">
+<div class="stat"><b>1 240</b><span>слів сьогодні</span></div>
+<div class="vr"></div>
+<div class="stat"><b>8,3 тис.</b><span>за тиждень</span></div>
+<div class="vr"></div>
+<div class="stat"><b style="color:#ff9a80">~2 год</b><span>не друкували</span></div>
+</div>
+<div style="font-size:28px;font-weight:600;margin:70px 0 8px;letter-spacing:-.3px">Натисніть і говоріть</div>
+<div class="mu">Текст з’явиться тут, поки ви говорите</div>
+<div style="width:110px;height:110px;border-radius:50%;background:#1d2330;border:0.5px solid #2e3647;display:flex;align-items:center;justify-content:center;margin:48px 0 14px"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#e8e9ee" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+<div class="mu" style="font-size:12px">або <span class="k">правий ⌘</span> у будь-якій програмі</div>
+</div>
+</div>
+
+<h1>В · Історія — фільтри, спокійні рядки, дії з клавіатури</h1>
+<div class="w">
+<div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+<div class="sb"><div class="ni"><i class="ti ti-microphone"></i>Запис</div><div class="ni on"><i class="ti ti-clock"></i>Історія</div><div class="ni"><i class="ti ti-adjustments"></i>Налаштування</div></div>
+<div class="m hist" style="padding:18px 0 0;display:grid;grid-template-columns:300px minmax(0,1fr)">
+<div style="padding:0 12px 0 16px;border-right:0.5px solid #222937">
+<div style="display:flex;gap:6px;padding-left:4px"><span class="chip on">Усе</span><span class="chip">Диктування</span><span class="chip">Мітинги</span></div>
+<div class="cap">СЬОГОДНІ</div>
+<div class="row sel"><div style="flex:1;min-width:0"><div class="t3" style="font-size:11px">14:52 · 0:12</div><div class="ell">Давай в дизайн додамо невелику статистику</div></div><i class="ti ti-copy mu"></i></div>
+<div class="row"><div style="flex:1;min-width:0"><div class="t3" style="font-size:11px"><span class="tag">Мітинг</span>&nbsp; 14:24 · 37 хв</div><div class="ell">Планування релізу з Олею</div></div></div>
+<div class="row"><div style="flex:1;min-width:0"><div class="t3" style="font-size:11px">13:18 · 1:18</div><div class="ell">Поміряй, скільки ресурсів займає модель</div></div></div>
+<div class="row"><div style="flex:1;min-width:0"><div style="font-size:11px;color:#ff9a80">12:40 · 0:20</div><div style="color:#ff9a80">Не розпізнано · <u>Повторити</u></div></div></div>
+<div class="cap">ВЧОРА</div>
+<div class="row"><div style="flex:1;min-width:0"><div class="t3" style="font-size:11px">21:05 · 0:44</div><div class="ell">Нотатки до зустрічі з дизайнером</div></div></div>
+<div class="row"><div style="flex:1;min-width:0"><div class="t3" style="font-size:11px">19:40 · 0:09</div><div class="ell">Купити батарейки для мишки</div></div></div>
+</div>
+<div style="padding:6px 34px">
+<div class="t3" style="font-size:12px">Сьогодні, 14:52 · 0:12 · 31 слово</div>
+<div style="font-size:17px;line-height:1.75;margin:14px 0 22px;max-width:520px">Давай в дизайн додамо невелику статистику, прикольно. На першому екрані. Перша ідея не губити записи — звучить кул.</div>
+<div style="display:flex;gap:8px"><span class="chip on">Вставити <span class="k">↩</span></span><span class="chip">Скопіювати <span class="k">⌘C</span></span><span class="chip">Видалити</span></div>
+<div class="t3" style="font-size:11px;margin-top:28px">↑↓ — по записах · ⌘F — пошук</div>
+</div>
+</div>
+</div>
+
+<h1>Г · Мітинг — назва, підсумок, розмова без бульбашок</h1>
+<div class="w">
+<div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+<div class="sb"><div class="ni"><i class="ti ti-microphone"></i>Запис</div><div class="ni on"><i class="ti ti-clock"></i>Історія</div><div class="ni"><i class="ti ti-adjustments"></i>Налаштування</div></div>
+<div class="m mt" style="padding:24px 40px">
+<div><span class="tag">Мітинг</span></div>
+<div style="font-size:24px;font-weight:600;margin:10px 0 6px;letter-spacing:-.2px">Планування релізу з Олею</div>
+<div class="mu" style="font-size:12px">Сьогодні, 14:24 · 37 хв · Я, Оля, Співрозмовник 2</div>
+<div style="display:flex;gap:6px;margin:18px 0 16px"><span class="chip on">Підсумок</span><span class="chip">Розмова</span><span class="chip">Markdown <span class="k">⌘C</span></span></div>
+<div style="line-height:1.75;max-width:560px;font-size:14px">
+<div style="margin-bottom:8px">Реліз переносимо на 2 грудня, бо треба доробити оплату.</div>
+<div class="mu">— Оля готує тексти для сторінки до п’ятниці</div>
+<div class="mu">— Я перевіряю звук на дзвінках у Zoom і Meet</div>
+</div>
+<div class="cap" style="margin-top:28px;padding-left:0">РОЗМОВА</div>
+<div style="display:grid;grid-template-columns:110px minmax(0,1fr);row-gap:14px;max-width:600px;line-height:1.65;font-size:14px">
+<div class="lab" style="color:#ff9a80">Я</div><div>Привіт, давай пройдемось по релізу, що там з оплатою?</div>
+<div class="lab">Оля</div><div>Оплата ще не готова, думаю треба тиждень. Тексти зроблю до п’ятниці.</div>
+<div class="lab">Співрозмовник 2</div><div>Тоді ставимо друге грудня.</div>
+<div class="lab" style="color:#ff9a80">Я</div><div>Ок, я тоді перевірю звук на дзвінках.</div>
+</div>
+</div>
+</div>
+
+<style>
+.st-g{margin:0 0 18px}
+.st-gt{font-size:11px;letter-spacing:.06em;color:#6b7182;margin:0 0 7px 4px}
+.st-card{background:rgba(255,255,255,.035);border:0.5px solid rgba(255,255,255,.07);border-radius:12px;overflow:hidden}
+.st-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:0.5px solid rgba(255,255,255,.06);font-size:13px}
+.st-row:first-child{border-top:0}
+.st-ic{width:26px;height:26px;border-radius:7px;background:#232833;display:flex;align-items:center;justify-content:center;color:#aab0bd;font-size:13px;flex:none}
+.st-row .grow{flex:1}
+.st-sub{font-size:11.5px;color:#6b7182;margin-top:2px}
+.st-seg{display:inline-flex;background:#191c23;border-radius:8px;padding:2px;gap:2px}
+.st-seg span{padding:4px 10px;border-radius:6px;font-size:12px;color:#9aa0ae;display:inline-flex;gap:6px;align-items:center}
+.st-seg span.on{background:#2c303a;color:#fff}
+.st-tg{width:32px;height:19px;border-radius:99px;background:#f0806a;position:relative;flex:none}
+.st-tg:after{content:"";position:absolute;right:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff}
+.st-tg.off{background:#2c303a}.st-tg.off:after{right:auto;left:2px}
+.st-k{font-size:11px;padding:2px 7px;border-radius:5px;background:#232833;color:#c3cad6;border:0.5px solid #323845}
+.st-sw{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid transparent}
+.st-sw.on{border-color:#fff}
+.st-prev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 14px 4px}
+.st-pv{position:relative;height:92px;border-radius:10px;overflow:hidden;background:radial-gradient(120% 120% at 30% 120%,#33264a 0%,#1a2038 50%,#0d1120 100%);border:1.5px solid transparent}
+.st-pv.on{border-color:rgba(255,255,255,.5)}
+.st-pv .nm{position:absolute;left:8px;bottom:6px;font-size:11px;color:#c3cad6}
+.st-isl{position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:20px;background:#000;border-radius:0 0 9px 9px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;box-shadow:0 4px 16px rgba(240,128,106,.45)}
+.st-cps{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:110px;height:24px;border-radius:99px;background:#15171d;border:0.5px solid rgba(240,128,106,.4);display:flex;align-items:center;gap:6px;padding:0 9px 0 4px;box-shadow:0 6px 16px rgba(240,128,106,.25)}
+.st-mb{display:flex;gap:2px;align-items:center}.st-mb i{width:2px;border-radius:1px;background:#f0806a;display:block}
+.st-t{font-size:9.5px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+</style>
+
+<h1>Д · Налаштування — з новим розділом «Вигляд запису»</h1>
+<div class="w">
+<div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+<div class="sb"><div class="ni"><i class="ti ti-microphone"></i>Запис</div><div class="ni"><i class="ti ti-clock"></i>Історія</div><div class="ni on"><i class="ti ti-adjustments"></i>Налаштування</div></div>
+<div class="m" style="padding:20px 34px;max-width:720px">
+
+<div class="st-g"><div class="st-gt">ВИГЛЯД ЗАПИСУ</div><div class="st-card">
+  <div class="st-prev">
+    <div class="st-pv on"><div class="st-isl"><span class="st-mb"><i style="height:4px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:7px"></i><i style="height:4px"></i></span><span class="st-t">0:07</span></div><span class="nm">✓ Острівець біля вирізу</span></div>
+    <div class="st-pv"><div class="st-cps"><span style="width:16px;height:16px;border-radius:50%;background:#252831;display:flex;align-items:center;justify-content:center"><i style="width:6px;height:6px;border-radius:1.5px;background:#f0806a;display:block"></i></span><span class="st-mb" style="flex:1"><i style="height:4px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:7px"></i><i style="height:4px"></i></span><span class="st-t">0:07</span></div><span class="nm">Капсула знизу</span></div>
+  </div>
+  <div class="st-row" style="border-top:0"><div class="st-ic">〰︎</div><div class="grow">Голос</div><div class="st-seg"><span class="on">Смужки</span><span>Хвиля</span><span>Крапка</span><span>Кільце</span></div></div>
+  <div class="st-row"><div class="st-ic">✦</div><div class="grow">Світіння від голосу<div class="st-sub">Почервоніння, що пульсує, коли говориш</div></div><div class="st-seg"><span class="on">М’яке</span><span>Яскраве</span><span>Вимк.</span></div></div>
+  <div class="st-row"><div class="st-ic">●</div><div class="grow">Колір запису</div><div style="display:flex;gap:8px"><span class="st-sw on" style="background:#f0806a"></span><span class="st-sw" style="background:#ff453a"></span><span class="st-sw" style="background:#ffb340"></span><span class="st-sw" style="background:#f2f2f2"></span></div></div>
+  <div class="st-row"><div class="st-ic">❝</div><div class="grow">Живий текст під час запису</div><div class="st-tg"></div></div>
+</div></div>
+
+<div class="st-g"><div class="st-gt">ЗАПИС</div><div class="st-card">
+  <div class="st-row"><div class="st-ic">◉</div><div class="grow">Режим запису</div><div class="st-seg"><span class="on">Натиснути</span><span>Утримувати</span></div></div>
+  <div class="st-row"><div class="st-ic">⌘</div><div class="grow">Диктування</div><span class="st-k">Правий ⌘</span></div>
+  <div class="st-row"><div class="st-ic">⇧</div><div class="grow">Швидка історія</div><span class="st-k">Правий ⇧</span></div>
+  <div class="st-row"><div class="st-ic">◎</div><div class="grow">Мітинг</div><span class="st-k">Правий ⌘ /</span></div>
+  <div class="st-row"><div class="st-ic">⏸</div><div class="grow">Автостоп у тиші</div><div class="st-tg off"></div></div>
+</div></div>
+
+<div class="st-g"><div class="st-gt">ПІСЛЯ ДИКТУВАННЯ</div><div class="st-card">
+  <div class="st-row"><div class="st-ic">↩</div><div class="grow">Що робити з текстом</div><div class="st-seg"><span class="on">Вставити й скопіювати</span><span>Скопіювати</span><span>Вставити</span><span>Нічого</span></div></div>
+  <div class="st-row"><div class="st-ic">♪</div><div class="grow">Звуковий сигнал</div><div class="st-tg off"></div></div>
+</div></div>
+
+<div class="st-g"><div class="st-gt">МІТИНГИ</div><div class="st-card">
+  <div class="st-row"><div class="st-ic">✎</div><div class="grow">Підсумок і назва мітингу<div class="st-sub">Модель Apple на цьому Mac, без інтернету</div></div><div class="st-tg"></div></div>
+  <div class="st-row"><div class="st-ic">◷</div><div class="grow">Показувати мітинг<div class="st-sub">Де видно, що мітинг записується</div></div><div class="st-seg"><span class="on">Там, де запис</span><span>Лише рядок меню</span></div></div>
+</div></div>
+
+<div class="st-g"><div class="st-gt">РОЗПІЗНАВАННЯ</div><div class="st-card">
+  <div class="st-row"><div class="st-ic">🎙︎</div><div class="grow">Мікрофон</div><span class="mu" style="font-size:12px">Автоматично · MacBook Pro ▾</span></div>
+  <div class="st-row"><div class="st-ic">◍</div><div class="grow">Мова</div><span class="mu" style="font-size:12px">Автоматично ▾</span></div>
+  <div class="st-row"><div class="st-ic">¶</div><div class="grow">Розділові знаки автоматично</div><div class="st-tg"></div></div>
+  <div class="st-row"><div class="st-ic">▣</div><div class="grow">Parakeet Ultra<div class="st-sub">613 МБ · на цьому Mac · готова</div></div><span class="mu" style="font-size:12px">Видалити</span></div>
+</div></div>
+
+<div class="st-g" style="margin:0"><div class="st-gt">АГЕНТИ (MCP)</div><div class="st-card">
+  <div class="st-row"><div class="st-ic">⌗</div><div class="grow">Доступ агентів до записів<div class="st-sub">Лише читання · Claude Code, Codex</div></div><div class="st-tg off"></div></div>
+</div></div>
+
+</div>
+</div>
+<p class="hx-note">Новий розділ «Вигляд запису» — першим: дві мініатюри (клік — вибір), під ними голос, світіння, колір, живий текст. Решта — як зараз, але в тих самих спокійних картках; з’явилась група «Мітинги».</p>
+
+</div>
+</body>
+</html>

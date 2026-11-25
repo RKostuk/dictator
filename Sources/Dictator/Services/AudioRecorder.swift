@@ -16,6 +16,10 @@ final class AudioRecorder {
     /// When set, each converted 16 kHz chunk goes here (audio thread) instead of being
     /// kept in memory — long meeting recordings stream straight to disk.
     var onSamples: (([Float]) -> Void)?
+    /// Called once per `start()` on the audio thread when the first audio arrives.
+    /// A microphone waking from idle (or a Bluetooth headset switching profile) can take
+    /// seconds; until this fires nothing is being heard, so the UI must not say "listening".
+    var onFirstBuffer: (() -> Void)?
 
     private var unit: AudioUnit?
     private var unitDevice: AudioDeviceID = 0
@@ -26,31 +30,68 @@ final class AudioRecorder {
         commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
     private let lock = NSLock()
     private var samples: [Float] = []
+    private var isPaused = false
+
+    /// While paused, audio is dropped: the recording continues where it left off.
+    var paused: Bool {
+        get { lock.withLock { isPaused } }
+        set { lock.withLock { isPaused = newValue } }
+    }
     private static let maxFrames: AVAudioFrameCount = 8_192
+    /// Diagnostics: when `start()` was called and whether the first buffer has arrived.
+    private var startCalledAt = Date()
+    private var awaitingFirstBuffer = false
+    var label = "mic"
 
     deinit { disposeUnit() }
 
     /// Starts capturing from `device`, or from the system default input when nil.
     func start(device: AudioDeviceID? = nil) throws {
         guard let id = device ?? AudioDevices.defaultInputID() else { throw RecorderError.noInput }
+        startCalledAt = Date()
+        awaitingFirstBuffer = true
+        let cold = unit == nil || unitDevice != id
 
         lock.lock()
         samples.removeAll(keepingCapacity: true)
+        isPaused = false
         lock.unlock()
 
         if unit == nil || unitDevice != id {
             try makeUnit(for: id)
         }
-        if let unit, AudioOutputUnitStart(unit) == noErr { return }
+        if let unit, AudioOutputUnitStart(unit) == noErr {
+            DiagnosticLog.write("\(label) start cold=\(cold) took=\(Int(Date().timeIntervalSince(startCalledAt) * 1000))ms")
+            return
+        }
 
         // The device may have been unplugged and replugged: rebuild once and retry.
         try makeUnit(for: id)
         guard let unit, AudioOutputUnitStart(unit) == noErr else { throw RecorderError.deviceUnavailable }
     }
 
+    /// Starting a cold device blocks for up to a few seconds, so callers on the main
+    /// thread start here instead; `stop()` runs on the same queue and so always comes
+    /// after a pending start.
+    private let control = DispatchQueue(label: "app.dictator.slovo.recorder", qos: .userInteractive)
+
+    /// `start(device:)` off the calling thread; `completion` runs on the main queue.
+    func startAsync(device: AudioDeviceID?, completion: @escaping (Error?) -> Void) {
+        control.async { [self] in
+            do {
+                try start(device: device)
+                DispatchQueue.main.async { completion(nil) }
+            } catch {
+                DispatchQueue.main.async { completion(error) }
+            }
+        }
+    }
+
     /// Stops capture and returns everything recorded since `start()`.
     func stop() -> [Float] {
-        if let unit { AudioOutputUnitStop(unit) }
+        control.sync {
+            if let unit { AudioOutputUnitStop(unit) }
+        }
         lock.lock()
         defer { lock.unlock() }
         return samples
@@ -147,6 +188,11 @@ final class AudioRecorder {
     }
 
     private func process(_ buffer: AVAudioPCMBuffer) {
+        if awaitingFirstBuffer {
+            awaitingFirstBuffer = false
+            DiagnosticLog.write("\(label) first buffer after \(Int(Date().timeIntervalSince(startCalledAt) * 1000))ms")
+            onFirstBuffer?()
+        }
         if let channel = buffer.floatChannelData?[0] {
             let count = Int(buffer.frameLength)
             var sum: Float = 0
@@ -178,7 +224,7 @@ final class AudioRecorder {
             return
         }
         lock.lock()
-        samples.append(contentsOf: UnsafeBufferPointer(start: data, count: frames))
+        if !isPaused { samples.append(contentsOf: UnsafeBufferPointer(start: data, count: frames)) }
         lock.unlock()
     }
 

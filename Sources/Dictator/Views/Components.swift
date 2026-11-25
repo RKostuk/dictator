@@ -527,7 +527,7 @@ struct HistoryRowView: View {
                     .help("Мітинг")
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(transcript.preview)
+                Text(transcript.heading)
                     .font(.system(size: dense ? 13 : 15))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
@@ -753,5 +753,46 @@ struct MeetingTranscriptView: View {
                 .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
             }
         }
+    }
+}
+
+/// Shown instead of the text of a recording whose transcription failed: the audio is
+/// safe on disk and one click runs it through the model again.
+struct FailedRecordingView: View {
+    var isMeeting: Bool
+    var retrying: Bool
+    var onRetry: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "waveform.badge.exclamationmark")
+                .font(.system(size: 30, weight: .regular))
+                .foregroundStyle(Theme.coralLight)
+            Text(isMeeting ? "Мітинг не розпізнано" : "Запис не розпізнано")
+                .font(.system(size: 17, weight: .semibold))
+            Text("Аудіо збережено — нічого не загубилось. Спробуйте розпізнати ще раз.")
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 320)
+            Button(action: onRetry) {
+                HStack(spacing: 8) {
+                    if retrying {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    Text(retrying ? "Розпізнаю…" : "Повторити")
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .padding(.horizontal, 18)
+                .frame(height: 34)
+                .background(Capsule().fill(Theme.coral.opacity(0.18)))
+                .overlay(Capsule().strokeBorder(Theme.coral.opacity(0.35), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .disabled(retrying)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

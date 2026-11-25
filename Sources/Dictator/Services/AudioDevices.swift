@@ -91,6 +91,30 @@ enum AudioDevices {
         return list.reduce(0) { $0 + Int($1.mNumberChannels) }
     }
 
+    /// True when sound goes to the Mac's own speakers — not to headphones in the jack,
+    /// Bluetooth headphones, AirPlay or a display — so a microphone can hear it.
+    static func defaultOutputIsSpeakers() -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        var device = AudioDeviceID(0)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device)
+            == noErr
+        else { return true }
+        guard transportType(device) == kAudioDeviceTransportTypeBuiltIn else { return false }
+        // Built-in output can still be the headphone jack.
+        var source: UInt32 = 0
+        size = UInt32(MemoryLayout<UInt32>.size)
+        address.mSelector = kAudioDevicePropertyDataSource
+        address.mScope = kAudioDevicePropertyScopeOutput
+        if AudioObjectGetPropertyData(device, &address, 0, nil, &size, &source) == noErr {
+            return source != 0x6864_706E  // 'hdpn'
+        }
+        return true
+    }
+
     private static func transportType(_ id: AudioDeviceID) -> UInt32 {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyTransportType,

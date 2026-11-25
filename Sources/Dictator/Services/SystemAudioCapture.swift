@@ -25,8 +25,13 @@ final class SystemAudioCapture {
 
     deinit { stop() }
 
+    private var startCalledAt = Date()
+    private var awaitingFirstBuffer = false
+
     func start() throws {
         stop()
+        startCalledAt = Date()
+        awaitingFirstBuffer = true
 
         // A global tap of every process, left audible: it only listens.
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
@@ -94,6 +99,7 @@ final class SystemAudioCapture {
             stop()
             throw CaptureError.aggregate(status)
         }
+        DiagnosticLog.write("system start call=\(Int(Date().timeIntervalSince(startCalledAt) * 1000))ms")
     }
 
     func stop() {
@@ -119,6 +125,10 @@ final class SystemAudioCapture {
             let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: input, deallocator: nil),
             buffer.frameLength > 0
         else { return }
+        if awaitingFirstBuffer {
+            awaitingFirstBuffer = false
+            DiagnosticLog.write("system first buffer after \(Int(Date().timeIntervalSince(startCalledAt) * 1000))ms")
+        }
 
         let ratio = targetFormat.sampleRate / format.sampleRate
         let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio + 64)

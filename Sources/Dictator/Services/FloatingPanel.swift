@@ -31,6 +31,9 @@ final class FloatingPanel: NSPanel {
         fatalError("FloatingPanel is created in code only")
     }
 
+    /// Panels place themselves; AppKit must not push the notch island below the menu bar.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
     override var canBecomeKey: Bool { acceptsKey }
     override var canBecomeMain: Bool { false }
 
@@ -46,44 +49,6 @@ final class FloatingPanel: NSPanel {
             origin.y = visible.maxY - visible.height * topFraction - frame.height
         }
         setFrameOrigin(origin)
-    }
-}
-
-/// Bottom-of-screen capsule shown while dictating into another app.
-@MainActor
-final class HUDController {
-    /// Room for the 520-pt live-text bubble (three lines) above the capsule.
-    nonisolated static let size = NSSize(width: 580, height: 200)
-
-    private lazy var panel = FloatingPanel(size: Self.size, acceptsKey: false) {
-        DictationHUDView().environmentObject(AppState.shared)
-    }
-
-    func show() {
-        panel.place(bottomOffset: 40)
-        // Fade in rather than pop up.
-        if !panel.isVisible { panel.alphaValue = 0 }
-        panel.orderFrontRegardless()
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.18
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().alphaValue = 1
-        }
-    }
-
-    func hide() {
-        guard panel.isVisible else { return }
-        let panel = panel
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.22
-            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
-            panel.animator().alphaValue = 0
-        } completionHandler: {
-            // A new recording may have started while fading out.
-            MainActor.assumeIsolated {
-                if panel.alphaValue == 0 { panel.orderOut(nil) }
-            }
-        }
     }
 }
 
@@ -156,7 +121,7 @@ final class QuickPickerModel: ObservableObject {
     var onClose: (() -> Void)?
 
     var results: [Transcript] {
-        let all = AppState.shared.history
+        let all = AppState.shared.history.filter { !$0.isFailed }
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         let filtered = q.isEmpty ? all : all.filter { $0.text.lowercased().contains(q) }
         return Array(filtered.prefix(8))

@@ -20,6 +20,7 @@ struct Recording: Codable {
     var duration: Double
     var kind: String?
     var segments: [Segment]?
+    var failed: Bool?
 
     var isMeeting: Bool { kind == "meeting" }
 }
@@ -31,7 +32,8 @@ func loadHistory() -> [Recording] {
     guard let data = try? Data(contentsOf: historyURL) else { return [] }
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
-    return (try? decoder.decode([Recording].self, from: data)) ?? []
+    // Failed recordings have no text yet; agents only see finished transcripts.
+    return ((try? decoder.decode([Recording].self, from: data)) ?? []).filter { $0.failed != true }
 }
 
 let stamp: ISO8601DateFormatter = {

@@ -23,12 +23,23 @@ actor SpeakerSplitter {
 enum MeetingAssembler {
     static let me = "Я"
 
+    /// `systemOffset`: seconds the system track started after the microphone track.
+    /// Speaker turns come from the system track, so they are looked up on its own clock
+    /// before its words move onto the microphone's.
     static func segments(
-        me mine: [WordTiming], them theirs: [WordTiming], speakers: [TimedSpeakerSegment]
+        me mine: [WordTiming], them theirs: [WordTiming], speakers: [TimedSpeakerSegment],
+        systemOffset: TimeInterval = 0, removeEcho: Bool = true
     ) -> [SpeakerSegment] {
         let names = speakerNames(for: theirs, in: speakers)
-        var words: [(speaker: String, word: WordTiming)] = theirs.map { (label(for: $0, in: speakers, names: names), $0) }
-        words += withoutEcho(mine, heardIn: theirs).map { (Self.me, $0) }
+        let shifted = theirs.map {
+            WordTiming(word: $0.word, startTime: $0.startTime + systemOffset, endTime: $0.endTime + systemOffset)
+        }
+        var words: [(speaker: String, word: WordTiming)] = zip(theirs, shifted).map {
+            (label(for: $0.0, in: speakers, names: names), $0.1)
+        }
+        // Only speakers leak the call into the microphone; with headphones every word
+        // on the mic track is really mine, even when talking over the other side.
+        words += (removeEcho ? withoutEcho(mine, heardIn: shifted) : mine).map { (Self.me, $0) }
         words.sort { $0.word.startTime < $1.word.startTime }
 
         var result: [SpeakerSegment] = []
@@ -104,49 +115,5 @@ enum MeetingAssembler {
 
     private static func distance(_ time: Float, _ segment: TimedSpeakerSegment) -> Float {
         time < segment.startTimeSeconds ? segment.startTimeSeconds - time : time - segment.endTimeSeconds
-    }
-}
-
-/// Shows "● 12:34" in the menu bar while a meeting records — nothing else on screen.
-@MainActor
-final class MeetingStatusItem: NSObject {
-    var onClick: (() -> Void)?
-    private var item: NSStatusItem?
-
-    func showRecording(elapsed: TimeInterval) {
-        let button = ensureItem()
-        let title = NSMutableAttributedString(
-            string: "● ", attributes: [.foregroundColor: NSColor(Theme.coralLight), .font: NSFont.systemFont(ofSize: 11)])
-        title.append(
-            NSAttributedString(
-                string: Format.clock(elapsed),
-                attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)]))
-        button.attributedTitle = title
-        button.toolTip = "Іде запис мітингу. Натисніть або правий ⌘ + /, щоб зупинити."
-    }
-
-    func showProcessing() {
-        let button = ensureItem()
-        button.attributedTitle = NSAttributedString(
-            string: "Мітинг · обробка…", attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .medium)])
-        button.toolTip = "Розпізнаю мітинг — він з’явиться в історії."
-    }
-
-    func hide() {
-        if let item { NSStatusBar.system.removeStatusItem(item) }
-        item = nil
-    }
-
-    private func ensureItem() -> NSStatusBarButton {
-        if item == nil {
-            item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-            item?.button?.target = self
-            item?.button?.action = #selector(clicked)
-        }
-        return item!.button!
-    }
-
-    @objc private func clicked() {
-        onClick?()
     }
 }

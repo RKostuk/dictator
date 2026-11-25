@@ -15,12 +15,26 @@ final class AppState: ObservableObject {
     @Published var lastTranscript: Transcript?
     @Published var levels: [Float] = Array(repeating: 0, count: 36)
     @Published var elapsed: TimeInterval = 0
+    /// The microphone is actually delivering audio. Waking a device can take seconds;
+    /// until then the UI says it is connecting, so nobody talks into the void.
+    @Published var micReady = false
     @Published var toast: String?
     @Published var selectedHistoryID: UUID?
 
     // MARK: Meeting
     @Published var meetingPhase: MeetingPhase = .idle
     @Published var meetingElapsed: TimeInterval = 0
+    @Published var meetingPaused = false
+    @Published var meetingMicMuted = false
+    /// What has been said so far, transcribed in the background every few seconds.
+    @Published var meetingLive: [SpeakerSegment] = []
+    @Published var meetingMarks: [TimeInterval] = []
+    @Published var meetingNotes: [MeetingNote] = []
+    /// Loudness of each side for the island's meters.
+    @Published var meetingLevels: (mic: Double, system: Double) = (0, 0)
+    /// The island opened into its panel.
+    @Published var islandExpanded = false
+    @Published var dictationPaused = false
 
     // MARK: Model & permissions
     @Published var modelStatus: ModelStatus = .notDownloaded
@@ -29,6 +43,10 @@ final class AppState: ObservableObject {
 
     // MARK: History
     @Published var history: [Transcript] = []
+    /// Failed recordings being transcribed again right now.
+    @Published var retrying: Set<UUID> = []
+    /// Meetings whose title and key points are being written right now.
+    @Published var summarizing: Set<UUID> = []
 
     // MARK: Settings (persisted)
     @Published var onboarded: Bool { didSet { defaults.set(onboarded, forKey: Keys.onboarded) } }
@@ -36,7 +54,6 @@ final class AppState: ObservableObject {
     @Published var afterAction: AfterAction { didSet { defaults.set(afterAction.rawValue, forKey: Keys.action) } }
     @Published var showInMenuBar: Bool { didSet { defaults.set(showInMenuBar, forKey: Keys.menuBar) } }
     @Published var autoStop: Bool { didSet { defaults.set(autoStop, forKey: Keys.autoStop) } }
-    @Published var liveTextInHUD: Bool { didSet { defaults.set(liveTextInHUD, forKey: Keys.liveText) } }
     @Published var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: Keys.sound) } }
     @Published var punctuation: Bool { didSet { defaults.set(punctuation, forKey: Keys.punctuation) } }
     @Published var languageCode: String { didSet { defaults.set(languageCode, forKey: Keys.language) } }
@@ -47,25 +64,35 @@ final class AppState: ObservableObject {
     /// from the app's preferences, so turning it off cuts agents off at once.
     @Published var mcpEnabled: Bool { didSet { defaults.set(mcpEnabled, forKey: Keys.mcp) } }
 
+    // Recording look: one fixed style — the island at the notch.
+    let liveTextInHUD = true
+    let voiceStyle: VoiceStyle = .bars
+    let voiceGlow: GlowStyle = .soft
+    let recordTint: RecordTint = .coral
+
+    @Published var meetingSummaries: Bool { didSet { defaults.set(meetingSummaries, forKey: Keys.summaries) } }
+    /// The text just went out: the indicator shows a check for a moment before leaving.
+    @Published var hudDone = false
+
     private enum Keys {
         static let onboarded = "onboarded"
         static let mode = "recordMode"
         static let action = "afterAction"
         static let menuBar = "showInMenuBar"
         static let autoStop = "autoStop"
-        static let liveText = "liveTextInHUD"
         static let sound = "sound"
         static let punctuation = "punctuation"
         static let language = "language"
         static let microphone = "microphone"
         static let mcp = "mcpEnabled"
+        static let summaries = "meetingSummaries"
     }
 
     private let defaults = UserDefaults.standard
     private let recorder = AudioRecorder()
     private let transcriber = Transcriber()
     private let hotkeys = HotkeyMonitor()
-    private lazy var hud = HUDController()
+    private lazy var overlay = RecordingOverlay()
     private lazy var picker = QuickPickerController()
 
     private var source: RecordingSource = .window
@@ -80,9 +107,14 @@ final class AppState: ObservableObject {
 
     private let meetingRecorder = MeetingRecorder()
     private let speakerSplitter = SpeakerSplitter()
-    private let meetingStatus = MeetingStatusItem()
+    private let summarizer = MeetingSummarizer()
     private var meetingTimer: Timer?
     private var meetingStartedAt = Date()
+    private var meetingPausedTotal: TimeInterval = 0
+    private var meetingPausedAt: Date?
+    private var meetingLiveTask: Task<Void, Never>?
+    private var dictationPausedTotal: TimeInterval = 0
+    private var dictationPausedAt: Date?
 
     /// Path of the MCP server inside this very app bundle, for agent configs.
     var mcpServerPath: String {
@@ -99,23 +131,23 @@ final class AppState: ObservableObject {
             Keys.menuBar: true,
             // Off by default: stopping on a pause surprised people mid-thought.
             Keys.autoStop: false,
-            Keys.liveText: true,
             Keys.sound: false,
             Keys.punctuation: true,
             Keys.language: "auto",
             Keys.microphone: AudioDevices.automatic,
+            Keys.summaries: true,
         ])
         onboarded = defaults.bool(forKey: Keys.onboarded)
         mode = RecordMode(rawValue: defaults.string(forKey: Keys.mode) ?? "") ?? .tap
         afterAction = AfterAction(rawValue: defaults.string(forKey: Keys.action) ?? "") ?? .pasteAndCopy
         showInMenuBar = defaults.bool(forKey: Keys.menuBar)
         autoStop = defaults.bool(forKey: Keys.autoStop)
-        liveTextInHUD = defaults.bool(forKey: Keys.liveText)
         soundEnabled = defaults.bool(forKey: Keys.sound)
         punctuation = defaults.bool(forKey: Keys.punctuation)
         languageCode = defaults.string(forKey: Keys.language) ?? "auto"
         microphoneUID = defaults.string(forKey: Keys.microphone) ?? AudioDevices.automatic
         mcpEnabled = defaults.bool(forKey: Keys.mcp)
+        meetingSummaries = defaults.bool(forKey: Keys.summaries)
     }
 
     // MARK: Lifecycle
@@ -134,6 +166,13 @@ final class AppState: ObservableObject {
                     migrated = true
                 }
             }
+        }
+        // Audio a previous run never finished transcribing (it quit or crashed).
+        let orphans = RecordingVault.orphans(known: Set(history.compactMap(\.audioFile)))
+        if !orphans.isEmpty {
+            DiagnosticLog.write("recovered \(orphans.count) unfinished recording(s)")
+            history = (history + orphans).sorted { $0.date > $1.date }
+            migrated = true
         }
         if migrated { HistoryStore.save(history) }
         selectedHistoryID = history.first?.id
@@ -158,9 +197,6 @@ final class AppState: ObservableObject {
         }
         hotkeys.start()
         hotkeys.startShortcutTap()
-        meetingStatus.onClick = { [weak self] in
-            MainActor.assumeIsolated { self?.toggleMeeting() }
-        }
 
         NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
@@ -330,14 +366,32 @@ final class AppState: ObservableObject {
             return
         }
 
-        do {
-            try recorder.start(device: AudioDevices.resolve(microphoneUID)?.id)
-        } catch {
-            showToast(error.localizedDescription)
-            return
+        // Show the recording at once and wake the microphone in the background; the
+        // UI switches from "connecting" to "listening" when the first audio arrives.
+        micReady = false
+        recorder.onFirstBuffer = { [weak self] in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self, self.phase.isLive, !self.micReady else { return }
+                    self.micReady = true
+                    self.playSound(start: true)
+                }
+            }
+        }
+        recorder.startAsync(device: AudioDevices.resolve(microphoneUID)?.id) { [weak self] error in
+            MainActor.assumeIsolated {
+                guard let self, let error else { return }
+                guard self.phase.isLive else { return }
+                self.stopRecording(commit: false)
+                self.showToast(error.localizedDescription)
+            }
         }
 
         self.source = source
+        hudDone = false
+        dictationPaused = false
+        dictationPausedTotal = 0
+        dictationPausedAt = nil
         phase = holding ? .holding : .recording
         liveText = ""
         lastTranscript = nil
@@ -346,7 +400,6 @@ final class AppState: ObservableObject {
         heardVoice = false
         lastVoiceAt = Date()
         levels = Array(repeating: 0, count: levels.count)
-        playSound(start: true)
 
         clockTimer?.invalidate()
         clockTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
@@ -354,7 +407,7 @@ final class AppState: ObservableObject {
         }
 
         if source != .window {
-            hud.show()
+            overlay.showDictation()
         }
         startLivePreview()
     }
@@ -362,52 +415,107 @@ final class AppState: ObservableObject {
     /// Stops recording. With `commit` the audio is transcribed and delivered; otherwise discarded.
     func stopRecording(commit: Bool) {
         guard phase.isLive else { return }
+        islandExpanded = false
+        dictationPaused = false
+        recorder.paused = false
         clockTimer?.invalidate()
         clockTimer = nil
         liveTask?.cancel()
         liveTask = nil
 
         let samples = recorder.stop()
+        let wasReady = micReady
+        micReady = false
         let duration = Date().timeIntervalSince(startedAt)
         let deliveredFrom = source
-        playSound(start: false)
+        if wasReady { playSound(start: false) }
 
-        guard commit else {
+        guard commit, samples.count >= 5_000 else {
+            if commit { showToast(wasReady ? "Нічого не почув" : "Мікрофон не встиг увімкнутися") }
             phase = .idle
-            hud.hide()
+            overlay.hideDictation()
             return
         }
+
+        // The audio goes to disk before anything can fail, and leaves only once the
+        // transcript is in history.
+        let id = UUID()
+        let audio = try? RecordingVault.save(samples, id: id)
 
         phase = .transcribing
         Task {
             defer {
                 if self.phase == .transcribing { self.phase = .idle }
-                self.hud.hide()
-            }
-            if modelStatus != .ready {
-                // Wait for a model that is still downloading or loading.
-                while modelStatus != .ready {
-                    if case .failed = modelStatus { showToast("Модель не завантажилась"); return }
-                    if case .notDownloaded = modelStatus { return }
-                    try? await Task.sleep(nanoseconds: 300_000_000)
+                if self.hudDone {
+                    // Leave the check mark up for a moment, unless a new recording began.
+                    Task {
+                        try? await Task.sleep(nanoseconds: 1_100_000_000)
+                        guard self.hudDone else { return }
+                        self.hudDone = false
+                        if self.phase == .idle { self.overlay.hideDictation() }
+                    }
+                } else {
+                    self.overlay.hideDictation()
                 }
             }
             do {
-                var text = try await transcriber.transcribe(samples, languageCode: languageCode)
-                if !punctuation { text = Self.stripPunctuation(text) }
+                let text = try await transcribeDictation(samples)
                 guard !text.isEmpty else {
+                    audio.map(RecordingVault.remove)
                     showToast("Нічого не почув")
                     return
                 }
-                let item = Transcript(text: text, date: Date(), duration: duration)
+                let item = Transcript(id: id, text: text, date: Date(), duration: duration)
                 history.insert(item, at: 0)
                 HistoryStore.save(history)
+                audio.map(RecordingVault.remove)
                 selectedHistoryID = item.id
                 lastTranscript = item
                 liveText = ""
                 deliver(item, from: deliveredFrom)
+                hudDone = deliveredFrom != .window
             } catch {
-                showToast(error.localizedDescription)
+                DiagnosticLog.write("dictation transcription failed: \(error.localizedDescription)")
+                guard let audio else {
+                    showToast(error.localizedDescription)
+                    return
+                }
+                let item = Transcript(
+                    id: id, text: "", date: Date(), duration: duration,
+                    audioFile: RecordingVault.relativePath(audio), failed: true)
+                history.insert(item, at: 0)
+                HistoryStore.save(history)
+                selectedHistoryID = item.id
+                showToast("Не вдалося розпізнати — запис збережено в історії")
+            }
+        }
+    }
+
+    /// Waits for the model if it is still loading, then transcribes.
+    private func transcribeDictation(_ samples: [Float]) async throws -> String {
+        try await waitForModel()
+        var text = try await transcriber.transcribe(samples, languageCode: languageCode)
+        if !punctuation { text = Self.stripPunctuation(text) }
+        return text
+    }
+
+    private func waitForModel() async throws {
+        while modelStatus != .ready {
+            switch modelStatus {
+            case .failed(let message): throw AppError.model(message)
+            case .notDownloaded: throw AppError.model("Модель Parakeet не завантажена.")
+            default: try? await Task.sleep(nanoseconds: 300_000_000)
+            }
+        }
+    }
+
+    enum AppError: LocalizedError {
+        case model(String)
+        case missingAudio
+        var errorDescription: String? {
+            switch self {
+            case .model(let message): return message
+            case .missingAudio: return "Аудіо цього запису не знайдено."
             }
         }
     }
@@ -463,8 +571,9 @@ final class AppState: ObservableObject {
     }
 
     private func tick() {
-        elapsed = Date().timeIntervalSince(startedAt)
-        if autoStop, mode == .tap, phase == .recording, heardVoice,
+        let pausedNow = dictationPausedAt.map { Date().timeIntervalSince($0) } ?? 0
+        elapsed = Date().timeIntervalSince(startedAt) - dictationPausedTotal - pausedNow
+        if autoStop, mode == .tap, phase == .recording, heardVoice, !dictationPaused,
             Date().timeIntervalSince(lastVoiceAt) > 2.5
         {
             stopRecording(commit: true)
@@ -509,93 +618,418 @@ final class AppState: ObservableObject {
             showToast("Дозвольте доступ до мікрофона")
             return
         }
-        let note: String?
-        do {
-            note = try meetingRecorder.start(microphoneDevice: AudioDevices.resolve(microphoneUID)?.id)
-        } catch {
-            showToast(error.localizedDescription)
-            NSSound.beep()
-            return
-        }
-        if let note { showToast(note) }
-        DiagnosticLog.write("meeting started\(note.map { " note=\($0)" } ?? "")")
 
+        // The timer shows at once; the sound plays when the microphone really listens.
         meetingPhase = .recording
         meetingStartedAt = Date()
         meetingElapsed = 0
-        meetingStatus.showRecording(elapsed: 0)
-        playSound(start: true)
+        refreshMeetingIndicator()
         meetingTimer?.invalidate()
         meetingTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.meetingPhase == .recording else { return }
-                self.meetingElapsed = Date().timeIntervalSince(self.meetingStartedAt)
-                self.meetingStatus.showRecording(elapsed: self.meetingElapsed)
+                let pausedNow = self.meetingPausedAt.map { Date().timeIntervalSince($0) } ?? 0
+                self.meetingElapsed = Date().timeIntervalSince(self.meetingStartedAt) - self.meetingPausedTotal - pausedNow
+                self.refreshMeetingIndicator()
             }
         }
+
+        meetingRecorder.start(
+            microphoneDevice: AudioDevices.resolve(microphoneUID)?.id,
+            onMicReady: { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.meetingPhase == .recording else { return }
+                    self.playSound(start: true)
+                }
+            },
+            completion: { [weak self] result in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    switch result {
+                    case .success(let note):
+                        self.startMeetingExtras()
+                        if let note { self.showToast(note) }
+                        DiagnosticLog.write("meeting started\(note.map { " note=\($0)" } ?? "")")
+                    case .failure(let error):
+                        self.meetingTimer?.invalidate()
+                        self.meetingTimer = nil
+                        self.meetingPhase = .idle
+                        self.refreshMeetingIndicator()
+                        self.showToast(error.localizedDescription)
+                        NSSound.beep()
+                    }
+                }
+            })
     }
+
+    /// A running meeting shows in the island at the notch.
+    func refreshMeetingIndicator() {
+        overlay.meetingChanged(showInIsland: meetingPhase != .idle)
+    }
+
+    /// Whether the island should be showing the meeting right now.
+    var meetingInIsland: Bool { meetingPhase != .idle }
 
     func stopMeeting() {
         guard meetingPhase == .recording else { return }
         meetingTimer?.invalidate()
         meetingTimer = nil
+        meetingLevelTimer?.invalidate()
+        meetingLevelTimer = nil
+        meetingLiveTask?.cancel()
+        meetingLiveTask = nil
+        islandExpanded = false
+        let marks = meetingMarks
+        let notes = meetingNotes
+        let length = meetingElapsed
         playSound(start: false)
         guard let tracks = meetingRecorder.stop() else {
             meetingPhase = .idle
-            meetingStatus.hide()
+            refreshMeetingIndicator()
             return
         }
         meetingPhase = .processing
-        meetingStatus.showProcessing()
+        refreshMeetingIndicator()
         let started = meetingStartedAt
-        let language = languageCode
-
         Task {
             defer {
                 self.meetingPhase = .idle
-                self.meetingStatus.hide()
+                self.refreshMeetingIndicator()
             }
-            while modelStatus != .ready {
-                if case .failed = modelStatus { showToast("Модель не завантажилась"); return }
-                if case .notDownloaded = modelStatus { return }
-                try? await Task.sleep(nanoseconds: 300_000_000)
+            var tracks = tracks
+            tracks.duration = length
+            await processMeeting(tracks, date: started, replacing: nil, marks: marks, notes: notes)
+            self.resetMeetingExtras()
+        }
+    }
+
+    // MARK: Meeting controls (island panel)
+
+    private var meetingLevelTimer: Timer?
+
+    /// Clears what belonged to the meeting that just ended.
+    private func resetMeetingExtras() {
+        meetingPaused = false
+        meetingMicMuted = false
+        meetingPausedTotal = 0
+        meetingPausedAt = nil
+        meetingLive = []
+        meetingMarks = []
+        meetingNotes = []
+        meetingLevels = (0, 0)
+    }
+
+    /// Called once a meeting really started: meters and the live transcript.
+    private func startMeetingExtras() {
+        resetMeetingExtras()
+        meetingLevelTimer?.invalidate()
+        meetingLevelTimer = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.islandExpanded else { return }
+                let levels = self.meetingRecorder.levels
+                self.meetingLevels = (Double(levels.mic), Double(levels.system))
             }
-            let mine = (try? await transcriber.words(in: tracks.microphone, languageCode: language)) ?? []
+        }
+        meetingLiveTask?.cancel()
+        meetingLiveTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 12_000_000_000)
+                guard let self, !Task.isCancelled, self.meetingPhase == .recording else { continue }
+                await self.transcribeLiveChunk()
+            }
+        }
+    }
+
+    /// Reads the last few seconds of both tracks and appends them to the live transcript.
+    /// A preview only: the full pass after "Стоп" also tells speakers apart.
+    private func transcribeLiveChunk() async {
+        guard modelStatus == .ready else { return }
+        let chunk = meetingRecorder.drainLive()
+        let language = languageCode
+        let mine = (try? await transcriber.words(samples: chunk.mic, offset: chunk.micStart, languageCode: language)) ?? []
+        let theirs = (try? await transcriber.words(samples: chunk.system, offset: chunk.systemStart, languageCode: language)) ?? []
+        let offset = meetingRecorder.liveSystemOffset
+        let segments = MeetingAssembler.segments(
+            me: mine, them: theirs, speakers: [], systemOffset: offset,
+            removeEcho: meetingRecorder.outputWasSpeakers)
+        guard !segments.isEmpty, meetingPhase == .recording else { return }
+        var live = meetingLive
+        for segment in segments {
+            if var last = live.last, last.speaker == segment.speaker, segment.start - last.end < 6 {
+                last.text += " " + segment.text
+                last.end = segment.end
+                live[live.count - 1] = last
+            } else {
+                live.append(segment)
+            }
+        }
+        meetingLive = live
+    }
+
+    func toggleMeetingPause() {
+        guard meetingPhase == .recording else { return }
+        meetingPaused.toggle()
+        meetingRecorder.paused = meetingPaused
+        if meetingPaused {
+            meetingPausedAt = Date()
+        } else if let at = meetingPausedAt {
+            meetingPausedTotal += Date().timeIntervalSince(at)
+            meetingPausedAt = nil
+        }
+        refreshMeetingIndicator()
+    }
+
+    func toggleMeetingMute() {
+        guard meetingPhase == .recording else { return }
+        meetingMicMuted.toggle()
+        meetingRecorder.micMuted = meetingMicMuted
+        refreshMeetingIndicator()
+    }
+
+    /// ★ — this moment matters; the summary must cover it.
+    func markMeetingMoment() {
+        guard meetingPhase == .recording else { return }
+        meetingMarks.append(meetingRecorder.position)
+    }
+
+    func addMeetingNote(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard meetingPhase == .recording, !trimmed.isEmpty else { return }
+        meetingNotes.append(MeetingNote(time: meetingRecorder.position, text: trimmed))
+    }
+
+    // MARK: Dictation controls (island panel)
+
+    func toggleDictationPause() {
+        guard phase.isLive else { return }
+        dictationPaused.toggle()
+        recorder.paused = dictationPaused
+        if dictationPaused {
+            dictationPausedAt = Date()
+        } else if let at = dictationPausedAt {
+            dictationPausedTotal += Date().timeIntervalSince(at)
+            dictationPausedAt = nil
+        }
+    }
+
+    /// Throws the recording away: nothing is transcribed, pasted or saved.
+    func cancelDictation() {
+        islandExpanded = false
+        stopRecording(commit: false)
+    }
+
+    /// Transcribes a recorded meeting into history. On failure the audio stays on disk
+    /// and the meeting is listed as failed, ready for "Повторити".
+    private func processMeeting(
+        _ tracks: MeetingRecorder.Tracks, date: Date, replacing existing: UUID?,
+        marks: [TimeInterval] = [], notes: [MeetingNote] = []
+    ) async {
+        let language = languageCode
+        let folder = RecordingVault.relativePath(tracks.directory)
+        do {
+            try await waitForModel()
+            // A track shorter than the model's minimum (a tap that never got sound) is just empty.
+            func long(_ url: URL) -> Bool { RecordingVault.duration(of: url) >= 0.5 }
+            let mine = long(tracks.microphone)
+                ? try await transcriber.words(in: tracks.microphone, languageCode: language) : []
             var theirs: [WordTiming] = []
             var speakers: [TimedSpeakerSegment] = []
-            if let system = tracks.system {
-                theirs = (try? await transcriber.words(in: system, languageCode: language)) ?? []
+            if let system = tracks.system, long(system) {
+                theirs = try await transcriber.words(in: system, languageCode: language)
                 if !theirs.isEmpty {
                     do {
                         speakers = try await speakerSplitter.segments(in: system)
                     } catch {
+                        // Without turns everyone on the call is one "Співрозмовник" — still a transcript.
                         DiagnosticLog.write("meeting diarization failed: \(error.localizedDescription)")
                     }
                 }
             }
-            DiagnosticLog.write("meeting done words me=\(mine.count) them=\(theirs.count) turns=\(speakers.count)")
+            DiagnosticLog.write(
+                "meeting done words me=\(mine.count) them=\(theirs.count) turns=\(speakers.count) offset=\(tracks.systemOffset) speakers=\(tracks.outputWasSpeakers)")
 
-            let segments = MeetingAssembler.segments(me: mine, them: theirs, speakers: speakers)
+            let segments = MeetingAssembler.segments(
+                me: mine, them: theirs, speakers: speakers, systemOffset: tracks.systemOffset,
+                removeEcho: tracks.outputWasSpeakers)
             guard !segments.isEmpty else {
+                if let existing { history.removeAll { $0.id == existing } ; HistoryStore.save(history) }
                 showToast("У мітингу нічого не почув")
-                try? FileManager.default.removeItem(at: tracks.directory)
+                RecordingVault.remove(tracks.directory)
                 return
             }
             let item = Transcript(
-                text: MeetingAssembler.text(segments), date: started, duration: tracks.duration,
+                id: existing ?? UUID(), text: MeetingAssembler.text(segments), date: date, duration: tracks.duration,
                 kind: .meeting, segments: segments)
-            history.insert(item, at: 0)
-            HistoryStore.save(history)
-            selectedHistoryID = item.id
+            var saved = item
+            saved.marks = marks.isEmpty ? nil : marks
+            saved.notes = notes.isEmpty ? nil : notes
+            upsert(saved)
             showToast("Мітинг збережено в історії")
+            if meetingSummaries { summarize(saved) }
             // The audio is only a means to the transcript; drop it once that is saved.
-            try? FileManager.default.removeItem(at: tracks.directory)
+            RecordingVault.remove(tracks.directory)
+        } catch {
+            DiagnosticLog.write("meeting transcription failed: \(error.localizedDescription)")
+            let item = Transcript(
+                id: existing ?? UUID(), text: "", date: date, duration: tracks.duration, kind: .meeting,
+                audioFile: folder, failed: true, marks: marks.isEmpty ? nil : marks, notes: notes.isEmpty ? nil : notes)
+            upsert(item)
+            showToast("Мітинг не розпізнано — аудіо збережено, спробуйте ще в історії")
+        }
+    }
+
+    /// Names a meeting and writes its key points on-device. Quietly does nothing when
+    /// Apple's model is unavailable — the transcript is the meeting either way.
+    func summarize(_ item: Transcript) {
+        guard item.isMeeting, !item.isFailed, let segments = item.segments, !segments.isEmpty,
+            !summarizing.contains(item.id)
+        else { return }
+        guard case .available = MeetingSummarizer.availability else { return }
+        summarizing.insert(item.id)
+        Task {
+            defer { summarizing.remove(item.id) }
+            do {
+                let latest = history.first { $0.id == item.id } ?? item
+                guard let result = try await summarizer.summarize(latest.conversation, speakers: latest.speakers),
+                    let index = history.firstIndex(where: { $0.id == item.id })
+                else { return }
+                var updated = history[index]
+                if !result.title.isEmpty { updated.title = result.title }
+                updated.tldr = result.tldr.isEmpty ? nil : result.tldr
+                updated.decisions = result.decisions
+                // Keep ticks on tasks that survived a re-summary.
+                let done = Set((updated.tasks ?? []).filter(\.done).map(\.text))
+                updated.tasks = result.tasks.map { task in
+                    var task = task
+                    if let owner = task.owner { task.owner = result.names[owner] ?? owner }
+                    task.done = done.contains(task.text)
+                    return task
+                }
+                updated.summary = nil
+                updated.summaryStale = nil
+                // Where the conversation makes it plain who "Співрозмовник 2" is, use the name.
+                if !result.names.isEmpty, var segments = updated.segments {
+                    for i in segments.indices {
+                        if let name = result.names[segments[i].speaker] { segments[i].speaker = name }
+                    }
+                    updated.segments = segments
+                    updated.text = MeetingAssembler.text(segments)
+                    DiagnosticLog.write("meeting speakers named: \(result.names.count)")
+                }
+                history[index] = updated
+                HistoryStore.save(history)
+            } catch {
+                DiagnosticLog.write(
+                    "meeting summary failed: \(String(describing: error).replacingOccurrences(of: "\n", with: " ").prefix(600))")
+                showToast("Не вдалося підсумувати мітинг")
+            }
+        }
+    }
+
+    /// A comment added in history after the call, at a moment of the conversation.
+    func addComment(to item: Transcript, at time: TimeInterval, text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = history.firstIndex(where: { $0.id == item.id }) else { return }
+        var notes = history[index].notes ?? []
+        notes.append(MeetingNote(time: time, text: trimmed, afterCall: true))
+        history[index].notes = notes
+        if history[index].tldr != nil || history[index].summary != nil { history[index].summaryStale = true }
+        HistoryStore.save(history)
+    }
+
+    func removeComment(from item: Transcript, _ note: MeetingNote) {
+        guard let index = history.firstIndex(where: { $0.id == item.id }) else { return }
+        history[index].notes?.removeAll { $0 == note }
+        HistoryStore.save(history)
+    }
+
+    func toggleTask(in item: Transcript, at taskIndex: Int) {
+        guard let index = history.firstIndex(where: { $0.id == item.id }),
+            var tasks = history[index].tasks, tasks.indices.contains(taskIndex)
+        else { return }
+        tasks[taskIndex].done.toggle()
+        history[index].tasks = tasks
+        HistoryStore.save(history)
+    }
+
+    // MARK: Stats
+
+    struct Stats {
+        var wordsToday = 0
+        var wordsWeek = 0
+        /// Typing the same words at ~40 wpm, minus the time spent speaking them.
+        var savedWeek: TimeInterval = 0
+    }
+
+    /// Dictation only: meetings were never going to be typed.
+    var stats: Stats {
+        let calendar = Calendar.current
+        let weekAgo = calendar.date(byAdding: .day, value: -7, to: Date()) ?? Date()
+        var stats = Stats()
+        for item in history where !item.isMeeting && !item.isFailed && item.date >= weekAgo {
+            let words = item.wordCount
+            stats.wordsWeek += words
+            if calendar.isDateInToday(item.date) { stats.wordsToday += words }
+            stats.savedWeek += max(0, Double(words) / 40 * 60 - item.duration)
+        }
+        return stats
+    }
+
+    /// Replaces the history entry with the same id, or adds it on top.
+    private func upsert(_ item: Transcript) {
+        if let index = history.firstIndex(where: { $0.id == item.id }) {
+            history[index] = item
+        } else {
+            history.insert(item, at: 0)
+        }
+        HistoryStore.save(history)
+        selectedHistoryID = item.id
+    }
+
+    /// Runs a failed or interrupted recording through the model again.
+    func retry(_ item: Transcript) {
+        guard item.isFailed, let path = item.audioFile, !retrying.contains(item.id) else { return }
+        let url = RecordingVault.url(forRelative: path)
+        retrying.insert(item.id)
+        Task {
+            defer { retrying.remove(item.id) }
+            if item.isMeeting {
+                guard let mic = MeetingRecorder.trackURL(in: url, named: "microphone") else {
+                    showToast(AppError.missingAudio.localizedDescription)
+                    return
+                }
+                let tracks = MeetingRecorder.Tracks(
+                    directory: url, microphone: mic, system: MeetingRecorder.trackURL(in: url, named: "system"),
+                    duration: item.duration, systemOffset: MeetingRecorder.savedOffset(in: url),
+                    outputWasSpeakers: MeetingRecorder.savedSpeakers(in: url))
+                await processMeeting(
+                    tracks, date: item.date, replacing: item.id, marks: item.marks ?? [], notes: item.notes ?? [])
+                return
+            }
+            do {
+                let samples = try RecordingVault.load(url)
+                let text = try await transcribeDictation(samples)
+                guard !text.isEmpty else {
+                    showToast("Нічого не почув")
+                    return
+                }
+                var fixed = item
+                fixed.text = text
+                fixed.failed = nil
+                fixed.audioFile = nil
+                upsert(fixed)
+                RecordingVault.remove(url)
+                showToast("Розпізнано")
+            } catch {
+                showToast(error.localizedDescription)
+            }
         }
     }
 
     // MARK: History
 
     func deleteTranscript(_ item: Transcript) {
+        if let path = item.audioFile { RecordingVault.remove(RecordingVault.url(forRelative: path)) }
         history.removeAll { $0.id == item.id }
         HistoryStore.save(history)
         if selectedHistoryID == item.id { selectedHistoryID = history.first?.id }

@@ -36,9 +36,6 @@ struct SettingsView: View {
                         SettingsRow(symbol: "person.2", title: "Мітинг", divider: true) {
                             KeyCapView(label: AppState.meetingShortcut)
                         }
-                        SettingsRow(symbol: "text.bubble", title: "Живий текст під час запису", divider: true) {
-                            CoralToggle(isOn: $state.liveTextInHUD, label: "Живий текст під час запису")
-                        }
                         SettingsRow(symbol: "waveform", title: "Автостоп у тиші", divider: !state.accessibilityGranted) {
                             CoralToggle(isOn: $state.autoStop, label: "Автостоп у тиші")
                         }
@@ -68,6 +65,17 @@ struct SettingsView: View {
                         SettingsRow(symbol: "menubar.rectangle", title: "Показувати в рядку меню") {
                             CoralToggle(isOn: $state.showInMenuBar, label: "Показувати в рядку меню")
                         }
+                    }
+
+                    group("Мітинги") {
+                        SettingsRow(symbol: "sparkles", title: "Підсумок і назва мітингу", divider: true) {
+                            CoralToggle(isOn: $state.meetingSummaries, label: "Підсумок і назва мітингу")
+                        }
+                        Text("Підсумок пише модель Apple прямо на цьому Mac, без інтернету. Мітинг видно в острівці біля вирізу.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.secondary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
                     }
 
                     group("Агенти (MCP)") {
@@ -143,7 +151,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 content()
             }
-            .glass(18)
+            .glass(14, fill: 0.03, shadow: false)
             .padding(.bottom, 14)
         }
     }

@@ -61,6 +61,20 @@ actor Transcriber {
         return text.isEmpty ? [] : [WordTiming(word: text, startTime: 0, endTime: result.duration)]
     }
 
+    /// Words with times for samples already in memory (a live meeting chunk);
+    /// `offset` moves them to where the chunk sits on its track.
+    func words(samples: [Float], offset: TimeInterval, languageCode: String?) async throws -> [WordTiming] {
+        guard let manager else { throw TranscriberError.notReady }
+        guard samples.count >= 8_000 else { return [] }
+        let layers = await manager.decoderLayerCount
+        var state = TdtDecoderState.make(decoderLayers: layers)
+        let result = try await manager.transcribe(samples, decoderState: &state, language: Self.language(languageCode))
+        guard let timings = result.tokenTimings, !timings.isEmpty else { return [] }
+        return buildWordTimings(from: timings).map {
+            WordTiming(word: $0.word, startTime: $0.startTime + offset, endTime: $0.endTime + offset)
+        }
+    }
+
     private static func language(_ code: String?) -> Language? {
         guard let code, code != "auto" else { return nil }
         return Language(rawValue: code)
