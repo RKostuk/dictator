@@ -21,21 +21,23 @@ struct SettingsView: View {
                                 Spacer()
                                 ModeSwitchView(mode: $state.mode).frame(width: 300)
                             }
-                            Text(state.mode.caption)
+                            Text(state.mode.caption(key: state.shortcut(.dictation).label))
                                 .font(.system(size: 12))
                                 .foregroundStyle(Theme.secondary)
                         }
                         .padding(14)
                         divider
-                        SettingsRow(symbol: "keyboard", title: "Диктування", divider: true) {
-                            KeyCapView(label: "Правий ⌘")
+                        ForEach(HotkeyAction.allCases) { action in
+                            SettingsRow(symbol: action.symbol, title: action.title, divider: true) {
+                                ShortcutRecorder(action: action)
+                            }
                         }
-                        SettingsRow(symbol: "clock", title: "Швидка історія", divider: true) {
-                            KeyCapView(label: "Правий ⇧")
-                        }
-                        SettingsRow(symbol: "person.2", title: "Мітинг", divider: true) {
-                            KeyCapView(label: AppState.meetingShortcut)
-                        }
+                        Text("Натисніть на клавіші, щоб змінити: окремий модифікатор (⌘ ⌥ ⌃ ⇧ fn), його ж двічі або комбінацію з ⌘, ⌥ чи ⌃. Esc — скасувати.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.secondary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                        divider
                         SettingsRow(symbol: "waveform", title: "Автостоп у тиші", divider: !state.accessibilityGranted) {
                             CoralToggle(isOn: $state.autoStop, label: "Автостоп у тиші")
                         }

@@ -7,10 +7,11 @@ enum RecordMode: String, CaseIterable, Codable {
 
     var title: String { self == .tap ? "Натиснути" : "Утримувати" }
     var symbol: String { self == .tap ? "smallcircle.filled.circle" : "hand.point.up.left" }
-    var caption: String {
+    /// `key` is the dictation shortcut as text: "Правий ⌘".
+    func caption(key: String) -> String {
         switch self {
-        case .tap: return "Натисніть кнопку або правий ⌘, щоб почати, і ще раз — щоб зупинити."
-        case .hold: return "Утримуйте кнопку або правий ⌘, поки говорите. Відпустіть — і текст готовий."
+        case .tap: return "Натисніть кнопку або \(key), щоб почати, і ще раз — щоб зупинити."
+        case .hold: return "Утримуйте кнопку або \(key), поки говорите. Відпустіть — і текст готовий."
         }
     }
 }

@@ -68,7 +68,7 @@ struct OnboardingView: View {
             Text("Дозвольте Слову вас почути")
                 .font(.system(size: 26, weight: .bold))
                 .padding(.top, 16)
-            Text("Ми слухаємо лише тоді, коли ви натискаєте кнопку або правий ⌘. Мову розпізнає модель Parakeet прямо на комп’ютері — нічого не надсилається.")
+            Text("Ми слухаємо лише тоді, коли ви натискаєте кнопку або \(state.shortcut(.dictation).label). Мову розпізнає модель Parakeet прямо на комп’ютері — нічого не надсилається.")
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
@@ -84,7 +84,7 @@ struct OnboardingView: View {
                             .buttonStyle(GlassButtonStyle(compact: true))
                     }
                 }
-                SettingsRow(symbol: "keyboard", title: "Праві ⌘ і ⇧ в інших програмах") {
+                SettingsRow(symbol: "keyboard", title: "Гарячі клавіші в інших програмах") {
                     if state.accessibilityGranted {
                         doneMark
                     } else {
@@ -126,7 +126,7 @@ struct OnboardingView: View {
             .frame(height: 220)
             Text(state.mode == .tap ? "Натиснути й говорити" : "Утримувати й говорити")
                 .font(.system(size: 17, weight: .semibold))
-            Text(state.mode.caption)
+            Text(state.mode.caption(key: state.shortcut(.dictation).label))
                 .font(.system(size: 14))
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
@@ -137,7 +137,7 @@ struct OnboardingView: View {
                 .padding(.top, 14)
             HStack(spacing: 8) {
                 Text("Гаряча клавіша")
-                KeyCapView(label: "Правий ⌘")
+                ShortcutView(shortcut: state.shortcut(.dictation))
                 Text("працює в тому самому режимі")
             }
             .font(.system(size: 13))

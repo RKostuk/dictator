@@ -265,14 +265,6 @@ struct IslandView: View {
         mode == .meeting ? state.meetingPaused : (mode == .dictation && state.dictationPaused)
     }
 
-    private var liveLine: String? {
-        guard !expanded, mode == .dictation, state.liveTextInHUD, state.phase.isLive, !state.dictationPaused else {
-            return nil
-        }
-        let text = state.liveText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return text.isEmpty ? nil : text
-    }
-
     private var width: CGFloat {
         if expanded { return max(470, model.notchWidth + side * 2) }
         return mode == .hidden ? max(model.notchWidth, 60) : model.notchWidth + side * 2
@@ -280,7 +272,7 @@ struct IslandView: View {
 
     private var height: CGFloat {
         if expanded { return model.notchHeight + (mode == .meeting ? 330 : 300) }
-        return liveLine == nil ? model.notchHeight : model.notchHeight + 54
+        return model.notchHeight
     }
 
     private var glow: Double {
@@ -289,7 +281,7 @@ struct IslandView: View {
     }
 
     var body: some View {
-        let radius: CGFloat = expanded ? 26 : (liveLine == nil ? 12 : 22)
+        let radius: CGFloat = expanded ? 26 : 12
         // Without a notch there is nothing to grow out of: the top corners round too and
         // the pill hangs just under the top edge.
         let topRadius: CGFloat = model.notchWidth == 0 ? radius : 0
@@ -310,19 +302,6 @@ struct IslandView: View {
                         .padding(.top, 6)
                         .padding(.bottom, 14)
                         .transition(.opacity.animation(.easeOut(duration: 0.2).delay(0.15)))
-                    } else if let liveLine {
-                        LiveWordsText(text: liveLine, size: 13, weight: .medium, lineHeight: 18, dim: 0.45)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxHeight: 40, alignment: .bottom)
-                            .clipped()
-                            .mask(
-                                LinearGradient(
-                                    stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.3)],
-                                    startPoint: .top, endPoint: .bottom))
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 8)
-                            .transition(.opacity)
                     }
                 }
             }
@@ -336,7 +315,6 @@ struct IslandView: View {
         .frame(width: IslandController.panelSize.width, height: IslandController.panelSize.height, alignment: .top)
         .animation(.spring(response: 0.5, dampingFraction: 0.78), value: mode)
         .animation(.spring(response: 0.45, dampingFraction: 0.82), value: expanded)
-        .animation(.spring(response: 0.45, dampingFraction: 0.8), value: liveLine != nil)
         .preferredColorScheme(.dark)
     }
 

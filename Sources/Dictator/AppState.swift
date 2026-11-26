@@ -65,12 +65,19 @@ final class AppState: ObservableObject {
     @Published var mcpEnabled: Bool { didSet { defaults.set(mcpEnabled, forKey: Keys.mcp) } }
 
     // Recording look: one fixed style — the island at the notch.
-    let liveTextInHUD = true
     let voiceStyle: VoiceStyle = .bars
     let voiceGlow: GlowStyle = .soft
     let recordTint: RecordTint = .coral
 
     @Published var meetingSummaries: Bool { didSet { defaults.set(meetingSummaries, forKey: Keys.summaries) } }
+    /// The system-wide keys, one per action; changed in settings.
+    @Published private(set) var shortcuts: [HotkeyAction: Shortcut] {
+        didSet {
+            hotkeys.shortcuts = shortcuts
+            let stored = Dictionary(uniqueKeysWithValues: shortcuts.map { ($0.key.rawValue, $0.value) })
+            if let data = try? JSONEncoder().encode(stored) { defaults.set(data, forKey: Keys.shortcuts) }
+        }
+    }
     /// The text just went out: the indicator shows a check for a moment before leaving.
     @Published var hudDone = false
 
@@ -86,6 +93,7 @@ final class AppState: ObservableObject {
         static let microphone = "microphone"
         static let mcp = "mcpEnabled"
         static let summaries = "meetingSummaries"
+        static let shortcuts = "shortcuts"
     }
 
     private let defaults = UserDefaults.standard
@@ -121,9 +129,6 @@ final class AppState: ObservableObject {
         Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/dictator-mcp").path
     }
 
-    /// Shown next to the meeting controls.
-    static let meetingShortcut = "Правий ⌘ /"
-
     private init() {
         defaults.register(defaults: [
             Keys.mode: RecordMode.tap.rawValue,
@@ -148,6 +153,15 @@ final class AppState: ObservableObject {
         microphoneUID = defaults.string(forKey: Keys.microphone) ?? AudioDevices.automatic
         mcpEnabled = defaults.bool(forKey: Keys.mcp)
         meetingSummaries = defaults.bool(forKey: Keys.summaries)
+        var keys = Dictionary(uniqueKeysWithValues: HotkeyAction.allCases.map { ($0, $0.defaultShortcut) })
+        if let data = defaults.data(forKey: Keys.shortcuts),
+            let stored = try? JSONDecoder().decode([String: Shortcut].self, from: data)
+        {
+            for (name, shortcut) in stored {
+                if let action = HotkeyAction(rawValue: name) { keys[action] = shortcut }
+            }
+        }
+        shortcuts = keys
     }
 
     // MARK: Lifecycle
@@ -189,12 +203,10 @@ final class AppState: ObservableObject {
         hotkeys.onDictationCombo = { [weak self] in
             MainActor.assumeIsolated { self?.hotkeyCombo() }
         }
-        hotkeys.onHistoryTap = { [weak self] in
-            MainActor.assumeIsolated { self?.picker.toggle() }
+        hotkeys.onAction = { [weak self] action in
+            MainActor.assumeIsolated { self?.perform(action) }
         }
-        hotkeys.onMeetingShortcut = { [weak self] in
-            MainActor.assumeIsolated { self?.toggleMeeting() }
-        }
+        hotkeys.shortcuts = shortcuts
         hotkeys.start()
         hotkeys.startShortcutTap()
 
@@ -1047,6 +1059,63 @@ final class AppState: ObservableObject {
         NSApp.deactivate()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             Paster.deliver(item.text, action: .pasteAndCopy)
+        }
+    }
+
+    // MARK: Shortcuts
+
+    func shortcut(_ action: HotkeyAction) -> Shortcut {
+        shortcuts[action] ?? action.defaultShortcut
+    }
+
+    /// Gives `action` a new key. Returns why not when it clashes with another one.
+    @discardableResult
+    func setShortcut(_ shortcut: Shortcut, for action: HotkeyAction) -> String? {
+        if let problem = shortcuts.conflict(shortcut, for: action) { return problem }
+        shortcuts[action] = shortcut
+        DiagnosticLog.write("shortcut \(action.rawValue) = \(shortcut.label)")
+        return nil
+    }
+
+    func resetShortcut(_ action: HotkeyAction) {
+        if setShortcut(action.defaultShortcut, for: action) != nil {
+            // The default is taken by something else now: put every key back.
+            shortcuts = Dictionary(uniqueKeysWithValues: HotkeyAction.allCases.map { ($0, $0.defaultShortcut) })
+        }
+    }
+
+    /// Settings is listening for a new key: the shortcuts must not fire meanwhile.
+    func suspendShortcuts(_ suspended: Bool) {
+        hotkeys.suspended = suspended
+    }
+
+    private func perform(_ action: HotkeyAction) {
+        switch action {
+        case .dictation: break
+        case .history: picker.toggle()
+        case .pasteLast: pasteLatest()
+        case .meeting: toggleMeeting()
+        }
+    }
+
+    /// Pastes the latest dictation again where the cursor is.
+    func pasteLatest() {
+        if picker.isVisible { picker.hide() }
+        guard let item = history.first(where: { !$0.isMeeting && !$0.isFailed && !$0.text.isEmpty }) else {
+            showToast("Ще немає що вставити")
+            return
+        }
+        DiagnosticLog.write("paste latest frontmost=\(DiagnosticLog.frontmost)")
+        if NSWorkspace.shared.frontmostApplication == NSRunningApplication.current {
+            Paster.copy(item.text)
+            showToast("Скопійовано · ⌘V, щоб вставити")
+            return
+        }
+        let action: AfterAction = afterAction.pastes ? afterAction : .pasteAndCopy
+        if !Paster.deliver(item.text, action: action) {
+            refreshPermissions()
+            showToast("Немає дозволу на вставлення · текст скопійовано")
+            Permissions.requestAccessibility()
         }
     }
 

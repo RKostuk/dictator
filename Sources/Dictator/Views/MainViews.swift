@@ -80,17 +80,22 @@ struct SidebarView: View {
                 HStack {
                     Text("Диктування").font(.system(size: 13)).foregroundStyle(Theme.tertiary)
                     Spacer()
-                    KeyCapView(label: "Правий ⌘")
+                    ShortcutView(shortcut: state.shortcut(.dictation))
                 }
                 HStack {
                     Text("Історія").font(.system(size: 13)).foregroundStyle(Theme.tertiary)
                     Spacer()
-                    KeyCapView(label: "Правий ⇧")
+                    ShortcutView(shortcut: state.shortcut(.history))
+                }
+                HStack {
+                    Text("Останнє").font(.system(size: 13)).foregroundStyle(Theme.tertiary)
+                    Spacer()
+                    ShortcutView(shortcut: state.shortcut(.pasteLast))
                 }
                 HStack {
                     Text("Мітинг").font(.system(size: 13)).foregroundStyle(Theme.tertiary)
                     Spacer()
-                    KeyCapView(label: "Правий ⌘ /")
+                    ShortcutView(shortcut: state.shortcut(.meeting))
                 }
                 if !state.accessibilityGranted {
                     Button("Увімкнути в інших програмах") { state.requestAccessibility() }
@@ -219,7 +224,7 @@ struct RecordView: View {
         } else {
             HStack(spacing: 8) {
                 Text("Або")
-                KeyCapView(label: "Правий ⌘")
+                ShortcutView(shortcut: state.shortcut(.dictation))
                 Text("у будь-якій програмі")
             }
             .font(.system(size: 13))
@@ -336,7 +341,7 @@ struct HistoryView: View {
                 Text("Тут з’являтимуться ваші записи").font(.system(size: 17, weight: .semibold))
                 HStack(spacing: 6) {
                     Text("Натисніть")
-                    KeyCapView(label: "Правий ⌘")
+                    ShortcutView(shortcut: state.shortcut(.dictation))
                     Text("і говоріть у будь-якій програмі")
                 }
                 .font(.system(size: 13))
@@ -754,10 +759,19 @@ struct MeetingSummaryView: View {
             }
 
             if item.tldr != nil || item.summary != nil {
-                Text("Створено на цьому Mac моделлю Apple\(marks.isEmpty && notes.isEmpty ? "" : " · ★ і коментарі враховано")")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.secondary.opacity(0.7))
-                    .padding(.top, 18)
+                HStack(spacing: 8) {
+                    Text("Створено на цьому Mac моделлю Apple\(marks.isEmpty && notes.isEmpty ? "" : " · ★ і коментарі враховано")")
+                    if !state.summarizing.contains(item.id) {
+                        Button("Оновити") { state.summarize(item) }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Theme.secondary)
+                            .underline()
+                            .help("Написати підсумок заново")
+                    }
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.secondary.opacity(0.7))
+                .padding(.top, 18)
             }
         }
     }

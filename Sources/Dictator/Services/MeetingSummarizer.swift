@@ -75,10 +75,17 @@ actor MeetingSummarizer {
 
             let others = speakers.filter { $0 != MeetingAssembler.me }
             let schema = try Self.schema(others: others)
+            let segments = conversation.compactMap { entry -> SpeakerSegment? in
+                if case .segment(let s) = entry { return s }
+                return nil
+            }
             do {
                 let session = LanguageModelSession(instructions: Self.summaryInstructions)
                 let reply = try await session.respond(to: material, schema: schema)
-                return Self.result(from: reply.content, others: Set(others), userSpoke: speakers.contains(MeetingAssembler.me))
+                guard var result = Self.result(from: reply.content, others: Set(others), userSpoke: speakers.contains(MeetingAssembler.me))
+                else { return nil }
+                result.names = await Self.mergeNames(result.names, addressed: Self.addressedNames(in: segments))
+                return result
             } catch {
                 // Calls carry swearing and heated talk; the default content guardrails can
                 // refuse that. Summarising what was said is a transformation of the user's
@@ -89,7 +96,10 @@ actor MeetingSummarizer {
                 let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
                 let session = LanguageModelSession(model: model, instructions: Self.summaryInstructions)
                 let reply = try await session.respond(to: material + "\n\n" + Self.textFormat)
-                return Self.parseText(reply.content, userSpoke: speakers.contains(MeetingAssembler.me))
+                guard var result = Self.parseText(reply.content, userSpoke: speakers.contains(MeetingAssembler.me))
+                else { return nil }
+                result.names = await Self.mergeNames(result.names, addressed: Self.addressedNames(in: segments))
+                return result
             }
         }
         #endif
@@ -206,6 +216,108 @@ actor MeetingSummarizer {
         return Result(title: title, tldr: tldr, decisions: decisions, tasks: tasksKept, names: names)
     }
     #endif
+
+    // MARK: Names from direct address
+
+    /// Words that open a turn with a comma but are not names.
+    private static let notNames: Set<String> = [
+        "слухай", "слухайте", "слушай", "слушайте", "дивись", "дивіться", "смотри", "смотрите", "ну", "так", "да",
+        "добре", "окей", "ок", "ладно", "короче", "коротше", "значить", "вот", "ось", "ага", "угу", "ні", "нет",
+        "привіт", "привет", "алло", "але", "чекай", "подожди", "погоди", "блін", "блин", "боже", "друзі", "друзья",
+        "хлопці", "ребята", "народ", "колеги", "мам", "мама", "тату", "папа", "пап", "а", "і", "и", "то", "це", "это",
+        "зараз", "сейчас", "добрий", "доброго", "здравствуйте", "дякую", "спасибо", "будь", "давай", "давайте",
+    ]
+
+    /// "Саша, підкажи…" said by one speaker and answered next by another: that other
+    /// speaker is probably Саша. Returns (word as said, label of the one who answered).
+    static func addressedNames(in segments: [SpeakerSegment]) -> [(word: String, label: String)] {
+        var found: [(String, String)] = []
+        for (i, segment) in segments.enumerated() {
+            // The person addressed answers in the next turn by someone else.
+            guard let next = segments[(i + 1)...].first(where: { $0.speaker != segment.speaker }),
+                next.speaker != MeetingAssembler.me, next.start - segment.end < 15
+            else { continue }
+            let sentences = segment.text.components(separatedBy: CharacterSet(charactersIn: ".!?…"))
+                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            // The turn's first sentence and its last one — where people put a name they call out.
+            for sentence in Set([sentences.first, sentences.last].compactMap { $0 }) {
+                guard let comma = sentence.firstIndex(of: ",") else { continue }
+                let word = String(sentence[..<comma]).trimmingCharacters(in: .whitespaces)
+                guard let first = word.first, first.isUppercase, !word.contains(" "),
+                    (2...14).contains(word.count), word.allSatisfy({ $0.isLetter || $0 == "'" || $0 == "’" }),
+                    !notNames.contains(word.lowercased())
+                else { continue }
+                found.append((word, next.speaker))
+            }
+        }
+        return found
+    }
+
+    /// Keeps names the model found, adds names from direct address that the model
+    /// confirms are names, and drops any label or name that comes out ambiguous.
+    static func mergeNames(_ names: [String: String], addressed: [(word: String, label: String)]) async -> [String: String] {
+        guard !addressed.isEmpty else { return names }
+        let confirmed = await confirmNames(Array(Set(addressed.map(\.word))))
+        var votes: [String: [String: Int]] = [:]
+        for (word, label) in addressed {
+            guard let name = confirmed[word] else { continue }
+            votes[label, default: [:]][name, default: 0] += 1
+        }
+        var merged = names
+        for (label, counts) in votes {
+            let ranked = counts.sorted { $0.value > $1.value }
+            guard let best = ranked.first, ranked.count == 1 || best.value > ranked[1].value else { continue }
+            if let existing = merged[label], existing != best.key {
+                merged.removeValue(forKey: label)  // model and address disagree: don't guess
+            } else {
+                merged[label] = best.key
+            }
+        }
+        let duplicated = Set(Dictionary(grouping: merged.values, by: { $0 }).filter { $0.value.count > 1 }.keys)
+        return merged.filter { !duplicated.contains($0.value) }
+    }
+
+    /// Asks the model which of the words are people's names, and their nominative form
+    /// ("Сашо" → "Саша"). Without the model, nothing is confirmed.
+    static func confirmNames(_ words: [String]) async -> [String: String] {
+        #if canImport(FoundationModels)
+        if #available(macOS 26, *), case .available = availability, !words.isEmpty {
+            let item = DynamicGenerationSchema(
+                name: "Word",
+                properties: [
+                    .init(name: "word", schema: .init(referenceTo: "Candidate")),
+                    .init(name: "isPersonName", description: "Це ім’я людини?", schema: .init(type: Bool.self)),
+                    .init(
+                        name: "name", description: "Ім’я в називному відмінку, як воно звучить у розмові",
+                        schema: .init(type: String.self)),
+                ])
+            let root = DynamicGenerationSchema(
+                name: "Answer",
+                properties: [.init(name: "words", schema: .init(arrayOf: .init(referenceTo: "Word")))])
+            guard
+                let schema = try? GenerationSchema(
+                    root: root, dependencies: [item, DynamicGenerationSchema(name: "Candidate", anyOf: words)])
+            else { return [:] }
+            let session = LanguageModelSession(
+                model: SystemLanguageModel(guardrails: .permissiveContentTransformations),
+                instructions: "Ти визначаєш, чи є слово ім’ям людини (зокрема зменшувальним: Саша, Женя, Оля). Звичайні слова — не імена.")
+            let prompt = "Цими словами починались звертання в розмові: \(words.joined(separator: ", ")). Для кожного скажи, чи це ім’я людини."
+            guard let reply = try? await session.respond(to: prompt, schema: schema) else { return [:] }
+            var result: [String: String] = [:]
+            for entry in (try? reply.content.value([GeneratedContent].self, forProperty: "words")) ?? [] {
+                guard let word = try? entry.value(String.self, forProperty: "word"),
+                    (try? entry.value(Bool.self, forProperty: "isPersonName")) == true
+                else { continue }
+                var name = ((try? entry.value(String.self, forProperty: "name")) ?? word)
+                    .trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+                if name.isEmpty || name.contains(" ") || name.count > 14 { name = word }
+                result[word] = name.prefix(1).uppercased() + name.dropFirst()
+            }
+            return result
+        }
+        #endif
+        return [:]
+    }
 
     private static let textFormat = """
         Відповідай рівно в такому форматі, без зайвого:

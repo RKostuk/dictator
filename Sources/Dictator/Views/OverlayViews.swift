@@ -20,7 +20,7 @@ struct QuickPickerView: View {
                     .font(.system(size: 19))
                     .focused($searchFocused)
                     .onChange(of: model.query) { model.selection = 0 }
-                KeyCapView(label: "Правий ⇧")
+                ShortcutView(shortcut: state.shortcut(.history))
             }
             .padding(.leading, 14)
             .padding(.trailing, 12)
@@ -134,7 +134,7 @@ struct MenuBarMenuView: View {
                     Text(state.phase.isLive ? "Зупинити диктування" : "Почати диктування")
                         .font(.system(size: 14, weight: .semibold))
                     Spacer()
-                    KeyCapView(label: "Правий ⌘")
+                    ShortcutView(shortcut: state.shortcut(.dictation))
                 }
                 .padding(.leading, 8)
                 .padding(.trailing, 10)
@@ -173,7 +173,7 @@ struct MenuBarMenuView: View {
                             .foregroundStyle(recording ? HUDStyle.meeting : Theme.secondary)
                     }
                     Spacer()
-                    KeyCapView(label: AppState.meetingShortcut)
+                    ShortcutView(shortcut: state.shortcut(.meeting))
                 }
                 .padding(.leading, 8)
                 .padding(.trailing, 10)
@@ -197,7 +197,7 @@ struct MenuBarMenuView: View {
                 Spacer()
                 HStack(spacing: 6) {
                     Text("Уся історія").font(.system(size: 12)).foregroundStyle(Theme.secondary)
-                    KeyCapView(label: "Правий ⇧")
+                    ShortcutView(shortcut: state.shortcut(.history))
                 }
             }
             .padding(.horizontal, 10)

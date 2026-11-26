@@ -1,47 +1,59 @@
 import AppKit
 
-/// Watches the right ⌘ and right ⇧ keys on their own, system-wide.
+/// Watches the app's shortcuts system-wide: modifier keys tapped on their own (right ⌘,
+/// right ⇧ …), tapped twice, or held with another key (right ⌘ + /).
 ///
-/// A key counts only when pressed alone: if any other key or modifier is used while it is
-/// held (⌘C, ⇧A …), the press is treated as a normal shortcut and ignored.
+/// A lone modifier counts only when pressed alone: if any other key or modifier is used
+/// while it is held (⌘C, ⇧A …), the press is a normal shortcut and is ignored.
 /// System-wide monitoring needs the Accessibility permission.
 final class HotkeyMonitor {
-    /// Right ⌘ went down.
+    /// The dictation key went down.
     var onDictationDown: (() -> Void)?
-    /// Right ⌘ went up. `solo` is false when another key was used meanwhile.
+    /// The dictation key went up. `solo` is false when another key was used meanwhile.
     var onDictationUp: ((_ solo: Bool, _ heldFor: TimeInterval) -> Void)?
-    /// Another key was used while right ⌘ was held.
+    /// Another key was used while the dictation key was held.
     var onDictationCombo: (() -> Void)?
-    /// Right ⇧ was tapped on its own.
-    var onHistoryTap: (() -> Void)?
-    /// Right ⌘ + / — the meeting shortcut. Called on the main queue.
-    var onMeetingShortcut: (() -> Void)?
+    /// Any other shortcut fired. Called on the main queue.
+    var onAction: ((HotkeyAction) -> Void)?
+
+    var shortcuts: [HotkeyAction: Shortcut] = [:] {
+        didSet { pending = nil }
+    }
+    /// While a shortcut is being recorded in settings, nothing fires and nothing is swallowed.
+    var suspended = false {
+        didSet {
+            pending = nil
+            held.removeAll()
+        }
+    }
 
     private var tap: CFMachPort?
     private var tapSource: CFRunLoopSource?
-
     private var monitors: [Any] = []
-    private var rightCommandDown = false
-    private var rightShiftDown = false
-    private var commandCombo = false
-    private var shiftCombo = false
-    private var commandDownAt = Date()
-    private var shiftDownAt = Date()
 
-    private enum KeyCode {
-        static let rightCommand: UInt16 = 54
-        static let rightShift: UInt16 = 60
-        /// The "/" key position (ANSI); the same physical key whatever the layout.
-        static let slash: Int64 = 44
+    private struct Press {
+        var at: Date
+        var combo = false
     }
+    /// Lone modifiers held right now.
+    private var held: [ModifierKey: Press] = [:]
 
-    /// Device-dependent modifier bits (IOKit's NX_DEVICERCMDKEYMASK / NX_DEVICERSHIFTKEYMASK).
-    /// The generic .command / .shift flags stay set while the left key is held, which made a
-    /// release of the right key go unnoticed and left the hotkey stuck.
-    private enum DeviceFlag {
-        static let rightCommand: UInt = 0x10
-        static let rightShift: UInt = 0x04
+    /// A tap that may still become a double tap.
+    private struct PendingTap {
+        var key: ModifierKey
+        var task: DispatchWorkItem
+        var secondDown = false
     }
+    private var pending: PendingTap? {
+        willSet { pending?.task.cancel() }
+    }
+    /// How long after a tap a second one still counts as a double.
+    private let doubleWindow: TimeInterval = 0.3
+
+    /// Combo keys whose key-down was swallowed, so their key-up is swallowed too.
+    private var swallowed: Set<Int64> = []
+    /// When the dictation shortcut is a combo: when its key went down.
+    private var comboDictationAt: Date?
 
     func start() {
         stop()
@@ -70,12 +82,12 @@ final class HotkeyMonitor {
         tapSource = nil
     }
 
-    /// Installs the keyboard tap for right ⌘ + /. A global NSEvent monitor can only watch,
-    /// so the "/" would still reach the front app (in editors that comments out a line);
-    /// the tap swallows it. Needs Accessibility; safe to call again once it is granted.
+    /// Installs the keyboard tap for combos (right ⌘ + / …). A global NSEvent monitor can
+    /// only watch, so the key would still reach the front app (in editors "/" comments out
+    /// a line); the tap swallows it. Needs Accessibility; safe to call again once granted.
     func startShortcutTap() {
         guard tap == nil else { return }
-        let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
+        let mask = CGEventMask(1 << CGEventType.keyDown.rawValue) | CGEventMask(1 << CGEventType.keyUp.rawValue)
         guard
             let port = CGEvent.tapCreate(
                 tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
@@ -96,63 +108,127 @@ final class HotkeyMonitor {
         CGEvent.tapEnable(tap: port, enable: true)
     }
 
+    // MARK: Combos
+
     private func handleTap(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return Unmanaged.passUnretained(event)
         }
-        guard type == .keyDown,
-            event.getIntegerValueField(.keyboardEventKeycode) == KeyCode.slash,
-            event.flags.rawValue & UInt64(DeviceFlag.rightCommand) != 0
+        let code = event.getIntegerValueField(.keyboardEventKeycode)
+        if type == .keyUp {
+            guard swallowed.remove(code) != nil else { return Unmanaged.passUnretained(event) }
+            if shortcuts[.dictation]?.kind == .combo, shortcuts[.dictation]?.keyCode == UInt16(code),
+                let at = comboDictationAt
+            {
+                comboDictationAt = nil
+                let heldFor = Date().timeIntervalSince(at)
+                DispatchQueue.main.async { [weak self] in self?.onDictationUp?(true, heldFor) }
+            }
+            return nil
+        }
+        guard type == .keyDown, !suspended else { return Unmanaged.passUnretained(event) }
+        let flags = UInt(event.flags.rawValue)
+        guard let action = HotkeyAction.allCases.first(where: { shortcuts[$0]?.matches(keyCode: code, flags: flags) == true })
         else { return Unmanaged.passUnretained(event) }
-        // Mark the right ⌘ press as a shortcut so releasing it does not toggle dictation.
+
+        // The modifiers held for this combo must not count as lone taps when released.
         markCombo()
-        if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
-            DispatchQueue.main.async { [weak self] in self?.onMeetingShortcut?() }
+        swallowed.insert(code)
+        guard event.getIntegerValueField(.keyboardEventAutorepeat) == 0 else { return nil }
+        if action == .dictation {
+            comboDictationAt = Date()
+            DispatchQueue.main.async { [weak self] in self?.onDictationDown?() }
+        } else {
+            DispatchQueue.main.async { [weak self] in self?.onAction?(action) }
         }
         return nil
     }
 
+    // MARK: Lone modifiers
+
     private func handleFlags(_ event: NSEvent) {
-        switch event.keyCode {
-        case KeyCode.rightCommand:
-            let down = event.modifierFlags.rawValue & DeviceFlag.rightCommand != 0
-            if down && !rightCommandDown {
-                rightCommandDown = true
-                commandCombo = false
-                commandDownAt = Date()
-                onDictationDown?()
-            } else if !down && rightCommandDown {
-                rightCommandDown = false
-                onDictationUp?(!commandCombo, Date().timeIntervalSince(commandDownAt))
-            }
-        case KeyCode.rightShift:
-            let down = event.modifierFlags.rawValue & DeviceFlag.rightShift != 0
-            if down && !rightShiftDown {
-                rightShiftDown = true
-                shiftCombo = false
-                shiftDownAt = Date()
-            } else if !down && rightShiftDown {
-                rightShiftDown = false
-                if !shiftCombo && Date().timeIntervalSince(shiftDownAt) < 0.6 {
-                    onHistoryTap?()
-                }
-            }
-        default:
-            // Some other modifier changed while ours is held: it is a shortcut, not our key.
+        guard !suspended else { return }
+        guard let key = ModifierKey(rawValue: event.keyCode) else {
             markCombo()
+            return
         }
+        let down = event.modifierFlags.rawValue & key.deviceBit != 0
+        if down && held[key] == nil {
+            // Pressed while another modifier is held: part of a shortcut, for both of them.
+            let together = !held.isEmpty
+            markCombo()
+            held[key] = Press(at: Date(), combo: together)
+            keyWentDown(key)
+        } else if !down, let press = held.removeValue(forKey: key) {
+            keyWentUp(key, solo: !press.combo, heldFor: Date().timeIntervalSince(press.at))
+        }
+    }
+
+    private func keyWentDown(_ key: ModifierKey) {
+        if shortcuts[.dictation] == .single(key) { onDictationDown?() }
+        guard let tap = pending else { return }
+        if tap.key != key {
+            firePending()
+        } else if !tap.secondDown {
+            // The second tap has begun: stop the timer, its release decides.
+            pending = PendingTap(key: key, task: DispatchWorkItem {}, secondDown: true)
+        }
+    }
+
+    private func keyWentUp(_ key: ModifierKey, solo: Bool, heldFor: TimeInterval) {
+        if shortcuts[.dictation] == .single(key) {
+            onDictationUp?(solo, heldFor)
+            return
+        }
+        let tapped = solo && heldFor < 0.6
+        let single = action(for: .single(key))
+        let double = action(for: .double(key))
+
+        if let tap = pending, tap.key == key, tap.secondDown {
+            pending = nil
+            if tapped, let double {
+                onAction?(double)
+            } else if let single {
+                // The second press was a shortcut of its own: the first was a plain tap.
+                onAction?(single)
+            }
+            return
+        }
+        guard tapped else { return }
+        guard double != nil else {
+            if let single { onAction?(single) }
+            return
+        }
+        // Wait a moment: a second tap makes it the double.
+        let task = DispatchWorkItem { [weak self] in self?.firePending() }
+        pending = PendingTap(key: key, task: task)
+        DispatchQueue.main.asyncAfter(deadline: .now() + doubleWindow, execute: task)
+    }
+
+    /// The first tap stood alone after all.
+    private func firePending() {
+        guard let tap = pending else { return }
+        pending = nil
+        guard !tap.secondDown, let single = action(for: .single(tap.key)) else { return }
+        onAction?(single)
+    }
+
+    private func action(for shortcut: Shortcut) -> HotkeyAction? {
+        HotkeyAction.allCases.first { $0 != .dictation && shortcuts[$0] == shortcut }
     }
 
     private func handleKeyDown() {
+        guard !suspended else { return }
         markCombo()
+        // Typing between two taps: the first one was a plain tap.
+        if let tap = pending, !tap.secondDown { firePending() }
     }
 
     private func markCombo() {
-        if rightCommandDown && !commandCombo {
-            commandCombo = true
-            onDictationCombo?()
+        for key in held.keys where held[key]?.combo == false {
+            held[key]?.combo = true
+            if shortcuts[.dictation] == .single(key) { onDictationCombo?() }
         }
-        if rightShiftDown { shiftCombo = true }
     }
 }
