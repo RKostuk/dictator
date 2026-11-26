@@ -5,13 +5,13 @@ enum RecordMode: String, CaseIterable, Codable {
     case tap
     case hold
 
-    var title: String { self == .tap ? "Натиснути" : "Утримувати" }
+    var title: String { self == .tap ? tr("Натиснути", "Tap") : tr("Утримувати", "Hold") }
     var symbol: String { self == .tap ? "smallcircle.filled.circle" : "hand.point.up.left" }
     /// `key` is the dictation shortcut as text: "Правий ⌘".
     func caption(key: String) -> String {
         switch self {
-        case .tap: return "Натисніть кнопку або \(key), щоб почати, і ще раз — щоб зупинити."
-        case .hold: return "Утримуйте кнопку або \(key), поки говорите. Відпустіть — і текст готовий."
+        case .tap: return tr("Натисніть кнопку або \(key), щоб почати, і ще раз — щоб зупинити.", "Press the button or \(key) to start, and again to stop.")
+        case .hold: return tr("Утримуйте кнопку або \(key), поки говорите. Відпустіть — і текст готовий.", "Hold the button or \(key) while you speak. Let go and the text is ready.")
         }
     }
 }
@@ -24,10 +24,10 @@ enum AfterAction: String, CaseIterable, Codable {
 
     var title: String {
         switch self {
-        case .pasteAndCopy: return "Вставити й скопіювати"
-        case .copyOnly: return "Скопіювати"
-        case .pasteOnly: return "Вставити"
-        case .nothing: return "Нічого"
+        case .pasteAndCopy: return tr("Вставити й скопіювати", "Paste and copy")
+        case .copyOnly: return tr("Скопіювати", "Copy")
+        case .pasteOnly: return tr("Вставити", "Paste")
+        case .nothing: return tr("Нічого", "Nothing")
         }
     }
 
@@ -35,10 +35,10 @@ enum AfterAction: String, CaseIterable, Codable {
 
     var caption: String {
         switch self {
-        case .pasteAndCopy: return "Текст з’явиться там, де стоїть курсор, і залишиться в буфері обміну."
-        case .copyOnly: return "Текст потрапить у буфер обміну. Вставте його самі — ⌘V."
-        case .pasteOnly: return "Текст з’явиться там, де стоїть курсор. Буфер обміну не зміниться."
-        case .nothing: return "Текст лише збережеться в історії. Нічого не вставляється й не копіюється."
+        case .pasteAndCopy: return tr("Текст з’явиться там, де стоїть курсор, і залишиться в буфері обміну.", "Text appears at the cursor and stays on the clipboard.")
+        case .copyOnly: return tr("Текст потрапить у буфер обміну. Вставте його самі — ⌘V.", "Text goes to the clipboard. Paste it yourself with ⌘V.")
+        case .pasteOnly: return tr("Текст з’явиться там, де стоїть курсор. Буфер обміну не зміниться.", "Text appears at the cursor. The clipboard stays as it was.")
+        case .nothing: return tr("Текст лише збережеться в історії. Нічого не вставляється й не копіюється.", "Text is only saved to history. Nothing is pasted or copied.")
         }
     }
 }
@@ -76,9 +76,9 @@ struct Transcript: Identifiable, Codable, Hashable {
 
     /// One line for lists: a meeting starts with its first turn, without the speaker prefix.
     var preview: String {
-        if isFailed { return isMeeting ? "Мітинг не розпізнано" : "Запис не розпізнано" }
+        if isFailed { return isMeeting ? tr("Мітинг не розпізнано", "Meeting not transcribed") : tr("Запис не розпізнано", "Recording not transcribed") }
         guard isMeeting, let first = segments?.first else { return text }
-        return "\(first.speaker): \(first.text)"
+        return "\(Format.speaker(first.speaker)): \(first.text)"
     }
 
     /// Who took part, in order of first appearance, "Я" first.
@@ -98,24 +98,24 @@ struct Transcript: Identifiable, Codable, Hashable {
     /// The whole meeting as Markdown: title, key points, conversation.
     var markdown: String {
         guard isMeeting else { return text }
-        var out = "# \(title ?? "Мітинг \(Format.day(date)), \(Format.time(date))")\n\n"
+        var out = "# \(title ?? tr("Мітинг \(Format.day(date)), \(Format.time(date))", "Meeting \(Format.day(date)), \(Format.time(date))"))\n\n"
         if let tldr, !tldr.isEmpty { out += "\(tldr)\n\n" }
         if let decisions, !decisions.isEmpty {
-            out += "## Рішення\n\n" + decisions.map { "- \($0)" }.joined(separator: "\n") + "\n\n"
+            out += tr("## Рішення\n\n", "## Decisions\n\n") + decisions.map { "- \($0)" }.joined(separator: "\n") + "\n\n"
         }
         if let tasks, !tasks.isEmpty {
-            out += "## Задачі\n\n"
-                + tasks.map { "- [\($0.done ? "x" : " ")] \($0.text)\($0.owner.map { " — \($0)" } ?? "")" }
+            out += tr("## Задачі\n\n", "## Tasks\n\n")
+                + tasks.map { "- [\($0.done ? "x" : " ")] \($0.text)\($0.owner.map { " — \(Format.speaker($0))" } ?? "")" }
                     .joined(separator: "\n") + "\n\n"
         }
         if tldr == nil, let summary, !summary.isEmpty {
-            out += "## Підсумок\n\n" + summary.map { "- \($0)" }.joined(separator: "\n") + "\n\n"
+            out += tr("## Підсумок\n\n", "## Summary\n\n") + summary.map { "- \($0)" }.joined(separator: "\n") + "\n\n"
         }
-        out += "## Розмова\n\n"
+        out += tr("## Розмова\n\n", "## Conversation\n\n")
         out += conversation.map { entry -> String in
             switch entry {
-            case .segment(let s): return "**\(s.speaker):** \(s.text)"
-            case .mark(let t): return "★ *\(Format.clock(t)) — важливий момент*"
+            case .segment(let s): return "**\(Format.speaker(s.speaker)):** \(s.text)"
+            case .mark(let t): return tr("★ *\(Format.clock(t)) — важливий момент*", "★ *\(Format.clock(t)) — key moment*")
             case .note(let n): return "✎ *\(Format.clock(n.time)) — \(n.text)*"
             }
         }.joined(separator: "\n\n")
@@ -225,9 +225,9 @@ enum SidebarItem: Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .record: return "Запис"
-        case .history: return "Історія"
-        case .settings: return "Налаштування"
+        case .record: return tr("Запис", "Record")
+        case .history: return tr("Історія", "History")
+        case .settings: return tr("Налаштування", "Settings")
         }
     }
 
@@ -244,8 +244,8 @@ struct LanguageOption: Identifiable, Hashable {
     let id: String
     let title: String
 
-    static let all: [LanguageOption] = [
-        LanguageOption(id: "auto", title: "Автоматично"),
+    static var all: [LanguageOption] { [
+        LanguageOption(id: "auto", title: tr("Автоматично", "Automatic")),
         LanguageOption(id: "uk", title: "Українська"),
         LanguageOption(id: "en", title: "English"),
         LanguageOption(id: "pl", title: "Polski"),
@@ -256,7 +256,7 @@ struct LanguageOption: Identifiable, Hashable {
         LanguageOption(id: "pt", title: "Português"),
         LanguageOption(id: "cs", title: "Čeština"),
         LanguageOption(id: "ru", title: "Русский"),
-    ]
+    ] }
 }
 
 enum Format {
@@ -266,6 +266,7 @@ enum Format {
     }
 
     static func words(_ n: Int) -> String {
+        if Lang.current == .en { return n == 1 ? "1 word" : "\(n) words" }
         let mod10 = n % 10
         let mod100 = n % 100
         let form: String
@@ -283,48 +284,64 @@ enum Format {
     static func length(_ seconds: TimeInterval) -> String {
         guard seconds >= 60 else { return clock(seconds) }
         let minutes = Int((seconds / 60).rounded())
-        return minutes >= 60 ? "\(minutes / 60) год \(minutes % 60) хв" : "\(minutes) хв"
+        let h = tr("год", "h"), m = tr("хв", "min")
+        return minutes >= 60 ? "\(minutes / 60) \(h) \(minutes % 60) \(m)" : "\(minutes) \(m)"
     }
 
-    /// 8 300 → "8,3 тис."; under 10 000 shown in full with a thin space.
+    /// A decimal with the language's separator: "8,3" or "8.3".
+    static func decimal(_ value: Double, digits: Int = 1) -> String {
+        let text = String(format: "%.\(digits)f", value)
+        return Lang.current == .en ? text : text.replacingOccurrences(of: ".", with: ",")
+    }
+
+    /// 8 300 → "8,3 тис." / "8.3k"; under 10 000 shown in full with a thin space.
     static func count(_ n: Int) -> String {
         if n >= 10_000 {
             let thousands = Double(n) / 1000
-            let number = String(format: thousands >= 100 ? "%.0f" : "%.1f", thousands)
-                .replacingOccurrences(of: ".", with: ",")
-            return "\(number) тис."
+            let number = decimal(thousands, digits: thousands >= 100 ? 0 : 1)
+            return Lang.current == .en ? "\(number)k" : "\(number) тис."
         }
         let f = NumberFormatter()
         f.numberStyle = .decimal
-        f.groupingSeparator = "\u{202F}"
+        f.groupingSeparator = Lang.current == .en ? "," : "\u{202F}"
         return f.string(from: NSNumber(value: n)) ?? "\(n)"
     }
 
     static func time(_ date: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "uk_UA")
+        f.locale = Lang.current.locale
         f.dateFormat = "HH:mm"
         return f.string(from: date)
     }
 
     static func day(_ date: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(date) { return "Сьогодні" }
-        if cal.isDateInYesterday(date) { return "Вчора" }
+        if cal.isDateInToday(date) { return tr("Сьогодні", "Today") }
+        if cal.isDateInYesterday(date) { return tr("Вчора", "Yesterday") }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "uk_UA")
-        f.dateFormat = "d MMMM"
+        f.locale = Lang.current.locale
+        f.dateFormat = Lang.current == .en ? "MMMM d" : "d MMMM"
         return f.string(from: date)
     }
 
     static func shortStamp(_ date: Date) -> String {
         let cal = Calendar.current
         if cal.isDateInToday(date) { return time(date) }
-        if cal.isDateInYesterday(date) { return "Вчора" }
+        if cal.isDateInYesterday(date) { return tr("Вчора", "Yesterday") }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "uk_UA")
-        f.dateFormat = "d MMM"
+        f.locale = Lang.current.locale
+        f.dateFormat = Lang.current == .en ? "MMM d" : "d MMM"
         return f.string(from: date)
+    }
+
+    /// A speaker as the interface shows it. Transcripts store "Я" and "Співрозмовник N"
+    /// (the MCP server and summaries rely on them); in English they read "Me", "Speaker N".
+    static func speaker(_ name: String) -> String {
+        guard Lang.current == .en else { return name }
+        if name == "Я" { return "Me" }
+        if name == "Співрозмовник" { return "Speaker" }
+        if name.hasPrefix("Співрозмовник ") { return "Speaker " + name.dropFirst("Співрозмовник ".count) }
+        return name
     }
 }
 
@@ -336,10 +353,10 @@ enum VoiceStyle: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .bars: return "Смужки"
-        case .wave: return "Хвиля"
-        case .dot: return "Крапка"
-        case .ring: return "Кільце"
+        case .bars: return tr("Смужки", "Bars")
+        case .wave: return tr("Хвиля", "Wave")
+        case .dot: return tr("Крапка", "Dot")
+        case .ring: return tr("Кільце", "Ring")
         }
     }
 }
@@ -350,9 +367,9 @@ enum GlowStyle: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .soft: return "М’яке"
-        case .strong: return "Яскраве"
-        case .off: return "Вимк."
+        case .soft: return tr("М’яке", "Soft")
+        case .strong: return tr("Яскраве", "Strong")
+        case .off: return tr("Вимк.", "Off")
         }
     }
 
@@ -372,10 +389,10 @@ enum RecordTint: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .coral: return "Корал"
-        case .red: return "Червоний"
-        case .amber: return "Бурштин"
-        case .white: return "Білий"
+        case .coral: return tr("Корал", "Coral")
+        case .red: return tr("Червоний", "Red")
+        case .amber: return tr("Бурштин", "Amber")
+        case .white: return tr("Білий", "White")
         }
     }
 

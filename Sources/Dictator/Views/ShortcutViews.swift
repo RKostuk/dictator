@@ -17,7 +17,7 @@ struct ShortcutView: View {
                 KeyCapView(label: cap)
             }
             if shortcut.kind == .double {
-                Text("двічі")
+                Text(tr("двічі", "twice"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.secondary)
             }
@@ -52,7 +52,7 @@ struct ShortcutRecorder: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Повернути \(action.defaultShortcut.label)")
+                .help(tr("Повернути \(action.defaultShortcut.label)", "Reset to \(action.defaultShortcut.label)"))
             }
             Button {
                 recording ? stop() : start()
@@ -77,7 +77,7 @@ struct ShortcutRecorder: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(recording ? "Esc — скасувати" : "Натисніть, щоб змінити")
+            .help(recording ? tr("Esc — скасувати", "Esc to cancel") : tr("Натисніть, щоб змінити", "Click to change"))
         }
         .animation(.easeOut(duration: 0.15), value: recording)
         .animation(.easeOut(duration: 0.15), value: problem)
@@ -117,7 +117,7 @@ struct ShortcutRecorder: View {
 /// with ⌘, ⌥ or ⌃ held becomes a combo. Esc cancels.
 @MainActor
 final class ShortcutListener: ObservableObject {
-    static let idleHint = "Натисніть клавішу…"
+    static var idleHint: String { tr("Натисніть клавішу…", "Press a key…") }
 
     @Published var hint = ShortcutListener.idleHint
     /// nil when recording was cancelled.
@@ -192,7 +192,7 @@ final class ShortcutListener: ObservableObject {
             return
         }
         lastTap = (key, Date())
-        hint = "\(key.name) · ще раз — двічі"
+        hint = tr("\(key.name) · ще раз — двічі", "\(key.name) · again for twice")
         let task = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated { self?.finish(.single(key)) }
         }
@@ -210,7 +210,7 @@ final class ShortcutListener: ObservableObject {
         let shiftOnly = ModifierKey.leftShift.deviceBit | ModifierKey.rightShift.deviceBit
         guard mods & ~shiftOnly != 0 else {
             lone = nil
-            hint = "Додайте ⌘, ⌥ або ⌃"
+            hint = tr("Додайте ⌘, ⌥ або ⌃", "Add ⌘, ⌥ or ⌃")
             return
         }
         finish(

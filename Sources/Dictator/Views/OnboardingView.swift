@@ -45,14 +45,14 @@ struct OnboardingView: View {
             Text("Слово")
                 .font(.system(size: 40, weight: .bold))
                 .tracking(-0.8)
-            Text("Говоріть природно — текст з’явиться за мить.")
+            Text(tr("Говоріть природно — текст з’явиться за мить.", "Speak naturally — the text appears in a moment."))
                 .font(.system(size: 16))
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 8)
             HStack(alignment: .top, spacing: 12) {
-                feature("Одна кнопка", "Натисніть або утримуйте — і говоріть.")
-                feature("Живий текст", "Слова з’являються, поки ви говорите.")
-                feature("Приватно", "Розпізнавання прямо на комп’ютері.")
+                feature(tr("Одна кнопка", "One button"), tr("Натисніть або утримуйте — і говоріть.", "Tap or hold, then speak."))
+                feature(tr("Живий текст", "Live text"), tr("Слова з’являються, поки ви говорите.", "Words appear as you speak."))
+                feature(tr("Приватно", "Private"), tr("Розпізнавання прямо на комп’ютері.", "Recognition right on your Mac."))
             }
             .padding(.top, 24)
         }
@@ -65,10 +65,10 @@ struct OnboardingView: View {
                 .frame(width: 72, height: 72)
                 .background(Circle().fill(Color.white.opacity(0.13)))
                 .overlay(Circle().strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
-            Text("Дозвольте Слову вас почути")
+            Text(tr("Дозвольте Слову вас почути", "Let Слово hear you"))
                 .font(.system(size: 26, weight: .bold))
                 .padding(.top, 16)
-            Text("Ми слухаємо лише тоді, коли ви натискаєте кнопку або \(state.shortcut(.dictation).label). Мову розпізнає модель Parakeet прямо на комп’ютері — нічого не надсилається.")
+            Text(tr("Ми слухаємо лише тоді, коли ви натискаєте кнопку або \(state.shortcut(.dictation).label). Мову розпізнає модель Parakeet прямо на комп’ютері — нічого не надсилається.", "We only listen while you press the button or \(state.shortcut(.dictation).label). The Parakeet model recognizes speech right on your Mac — nothing is sent anywhere."))
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
@@ -76,19 +76,19 @@ struct OnboardingView: View {
                 .padding(.top, 8)
 
             VStack(spacing: 0) {
-                SettingsRow(symbol: "mic", title: "Мікрофон", divider: true) {
+                SettingsRow(symbol: "mic", title: tr("Мікрофон", "Microphone"), divider: true) {
                     if state.microphoneGranted {
                         doneMark
                     } else {
-                        Button("Дозволити") { state.requestMicrophone() }
+                        Button(tr("Дозволити", "Allow")) { state.requestMicrophone() }
                             .buttonStyle(GlassButtonStyle(compact: true))
                     }
                 }
-                SettingsRow(symbol: "keyboard", title: "Гарячі клавіші в інших програмах") {
+                SettingsRow(symbol: "keyboard", title: tr("Гарячі клавіші в інших програмах", "Shortcuts in other apps")) {
                     if state.accessibilityGranted {
                         doneMark
                     } else {
-                        Button("Дозволити") { state.requestAccessibility() }
+                        Button(tr("Дозволити", "Allow")) { state.requestAccessibility() }
                             .buttonStyle(GlassButtonStyle(compact: true))
                     }
                 }
@@ -102,7 +102,7 @@ struct OnboardingView: View {
             ModelCardView()
                 .padding(.top, 10)
 
-            Text("Змінити доступ можна будь-коли в системних параметрах.")
+            Text(tr("Змінити доступ можна будь-коли в системних параметрах.", "You can change access anytime in System Settings."))
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 12)
@@ -111,9 +111,9 @@ struct OnboardingView: View {
 
     private var modeStep: some View {
         VStack(spacing: 0) {
-            Text("Як вам зручніше записувати?")
+            Text(tr("Як вам зручніше записувати?", "How do you like to record?"))
                 .font(.system(size: 26, weight: .bold))
-            Text("Змінити режим можна будь-коли в налаштуваннях.")
+            Text(tr("Змінити режим можна будь-коли в налаштуваннях.", "You can change the mode anytime in Settings."))
                 .font(.system(size: 14))
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 6)
@@ -124,7 +124,7 @@ struct OnboardingView: View {
             )
             .allowsHitTesting(false)
             .frame(height: 220)
-            Text(state.mode == .tap ? "Натиснути й говорити" : "Утримувати й говорити")
+            Text(state.mode == .tap ? tr("Натиснути й говорити", "Tap and speak") : tr("Утримувати й говорити", "Hold and speak"))
                 .font(.system(size: 17, weight: .semibold))
             Text(state.mode.caption(key: state.shortcut(.dictation).label))
                 .font(.system(size: 14))
@@ -136,9 +136,9 @@ struct OnboardingView: View {
                 .frame(width: 320)
                 .padding(.top, 14)
             HStack(spacing: 8) {
-                Text("Гаряча клавіша")
+                Text(tr("Гаряча клавіша", "The shortcut"))
                 ShortcutView(shortcut: state.shortcut(.dictation))
-                Text("працює в тому самому режимі")
+                Text(tr("працює в тому самому режимі", "works the same way"))
             }
             .font(.system(size: 13))
             .foregroundStyle(Theme.secondary)
@@ -151,14 +151,14 @@ struct OnboardingView: View {
     @ViewBuilder private var footerButtons: some View {
         switch step {
         case 0:
-            Button("Почати") { step = 1 }
+            Button(tr("Почати", "Get started")) { step = 1 }
                 .buttonStyle(PearlButtonStyle())
                 .keyboardShortcut(.defaultAction)
         case 1:
             HStack(spacing: 8) {
-                Button("Не зараз") { step = 2 }
+                Button(tr("Не зараз", "Not now")) { step = 2 }
                     .buttonStyle(GlassButtonStyle())
-                Button("Далі") {
+                Button(tr("Далі", "Next")) {
                     if !state.microphoneGranted { state.requestMicrophone() }
                     if state.modelStatus == .notDownloaded { state.prepareModel() }
                     step = 2
@@ -167,7 +167,7 @@ struct OnboardingView: View {
                 .keyboardShortcut(.defaultAction)
             }
         default:
-            Button("Готово") { state.onboarded = true }
+            Button(tr("Готово", "Done")) { state.onboarded = true }
                 .buttonStyle(PearlButtonStyle())
                 .keyboardShortcut(.defaultAction)
         }

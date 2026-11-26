@@ -12,10 +12,10 @@ enum HotkeyAction: String, CaseIterable, Codable, Identifiable {
 
     var title: String {
         switch self {
-        case .dictation: return "Диктування"
-        case .history: return "Швидка історія"
-        case .pasteLast: return "Вставити останнє"
-        case .meeting: return "Мітинг"
+        case .dictation: return tr("Диктування", "Dictation")
+        case .history: return tr("Швидка історія", "Quick history")
+        case .pasteLast: return tr("Вставити останнє", "Paste last")
+        case .meeting: return tr("Мітинг", "Meeting")
         }
     }
 
@@ -84,7 +84,7 @@ enum ModifierKey: UInt16, CaseIterable {
     /// "Правий ⌘", "Лівий ⌥", "fn".
     var name: String {
         if self == .function { return "fn" }
-        return (isRight ? "Правий " : "Лівий ") + symbol
+        return (isRight ? tr("Правий ", "Right ") : tr("Лівий ", "Left ")) + symbol
     }
 
     /// The same key on the other side of the keyboard.
@@ -147,14 +147,16 @@ struct Shortcut: Codable, Equatable, Hashable {
         switch kind {
         case .single, .double: return [modifier?.name ?? "?"]
         case .combo:
-            return comboModifiers.map { $0.isRight ? $0.name : $0.symbol } + [keyLabel]
+            // Shortcuts saved by older builds spell the space bar in Ukrainian.
+            let key = keyLabel == "Space" || keyLabel == "Пробіл" ? tr("Пробіл", "Space") : keyLabel
+            return comboModifiers.map { $0.isRight ? $0.name : $0.symbol } + [key]
         }
     }
 
     /// Plain text for captions: "Правий ⌘ + /", "Правий ⇧ двічі".
     var label: String {
         let text = caps.joined(separator: " + ")
-        return kind == .double ? text + " двічі" : text
+        return kind == .double ? text + tr(" двічі", " twice") : text
     }
 
     /// Whether a key-down with these flags is this combo.
@@ -181,7 +183,7 @@ struct Shortcut: Codable, Equatable, Hashable {
     /// How a key prints on a keycap.
     static func label(forKeyCode code: UInt16, characters: String?) -> String {
         switch Int(code) {
-        case kVK_Space: return "Пробіл"
+        case kVK_Space: return "Space"
         case kVK_Return: return "↩"
         case kVK_Tab: return "⇥"
         case kVK_Delete: return "⌫"
@@ -217,10 +219,10 @@ extension Dictionary where Key == HotkeyAction, Value == Shortcut {
     /// Why `shortcut` cannot go to `action`, or nil when it can.
     func conflict(_ shortcut: Shortcut, for action: HotkeyAction) -> String? {
         if action == .dictation && shortcut.kind == .double {
-            return "Для диктування — одна клавіша або комбінація"
+            return tr("Для диктування — одна клавіша або комбінація", "Dictation needs a single key or a combo")
         }
         for (other, existing) in self where other != action {
-            if existing == shortcut { return "Уже зайнято: «\(other.title)»" }
+            if existing == shortcut { return tr("Уже зайнято: «\(other.title)»", "Already used by “\(other.title)”") }
             // Dictation reacts the moment its key goes down, so the same key cannot also
             // be tapped for something else.
             let dictationKey = other == .dictation ? existing : (action == .dictation ? shortcut : nil)
@@ -228,7 +230,7 @@ extension Dictionary where Key == HotkeyAction, Value == Shortcut {
             if let dictationKey, dictationKey.kind == .single, otherKey.kind != .combo,
                 dictationKey.keyCode == otherKey.keyCode
             {
-                return "Ця клавіша вже запускає диктування"
+                return tr("Ця клавіша вже запускає диктування", "This key already starts dictation")
             }
         }
         return nil

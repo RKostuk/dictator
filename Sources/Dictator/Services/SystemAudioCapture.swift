@@ -173,9 +173,9 @@ final class SystemAudioCapture {
 
         var errorDescription: String? {
             switch self {
-            case .tap(let status): return "Не вдалося підключитися до звуку системи (\(status))."
-            case .aggregate(let status): return "Не вдалося почати запис звуку системи (\(status))."
-            case .noOutput: return "Не знайдено пристрій виводу звуку."
+            case .tap(let status): return tr("Не вдалося підключитися до звуку системи (\(status)).", "Couldn't connect to system audio (\(status)).")
+            case .aggregate(let status): return tr("Не вдалося почати запис звуку системи (\(status)).", "Couldn't start recording system audio (\(status)).")
+            case .noOutput: return tr("Не знайдено пристрій виводу звуку.", "No audio output device found.")
             }
         }
     }

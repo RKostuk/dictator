@@ -233,8 +233,8 @@ final class AudioRecorder {
         case deviceUnavailable
         var errorDescription: String? {
             switch self {
-            case .noInput: return "Не знайдено мікрофон."
-            case .deviceUnavailable: return "Не вдалося ввімкнути вибраний мікрофон."
+            case .noInput: return tr("Не знайдено мікрофон.", "No microphone found.")
+            case .deviceUnavailable: return tr("Не вдалося ввімкнути вибраний мікрофон.", "Couldn't turn on the selected microphone.")
             }
         }
     }

@@ -76,7 +76,7 @@ struct RecordButtonView: View {
             )
             .accessibilityElement()
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(live ? "Зупинити запис" : "Почати запис")
+            .accessibilityLabel(live ? tr("Зупинити запис", "Stop recording") : tr("Почати запис", "Start recording"))
             .accessibilityAction {
                 onDown()
                 onUp()
@@ -204,6 +204,8 @@ struct KeyCapView: View {
         Text(label)
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(Theme.text)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 7)
             .frame(minWidth: 24, minHeight: 24)
             .background(
@@ -239,7 +241,8 @@ struct SegmentedView<Value: Hashable>: View {
                         if let symbol = option.symbol {
                             Image(systemName: symbol).font(.system(size: 12, weight: .semibold))
                         }
-                        Text(option.title).font(.system(size: 13, weight: .semibold))
+                        // Never truncated: a long option takes the room it needs.
+                        Text(option.title).font(.system(size: 13, weight: .semibold)).fixedSize()
                     }
                     .lineLimit(1)
                     .foregroundStyle(on ? Theme.text : Theme.secondary)
@@ -397,7 +400,7 @@ struct ModelCardView: View {
                         Text("Parakeet Ultra")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Theme.text)
-                        Text("остання версія")
+                        Text(tr("остання версія", "latest"))
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Theme.coralText)
                             .padding(.horizontal, 8)
@@ -428,22 +431,22 @@ struct ModelCardView: View {
 
     private var subtitle: String {
         switch state.modelStatus {
-        case .notDownloaded: return "Розпізнає мову на комп’ютері. Працює офлайн. ~630 МБ."
-        case .downloading: return "Завантажуємо останню версію…"
-        case .preparing: return "Готуємо модель до роботи…"
-        case .ready: return "Встановлено · працює офлайн"
-        case .failed(let message): return "Не вдалося: \(message)"
+        case .notDownloaded: return tr("Розпізнає мову на комп’ютері. Працює офлайн. ~630 МБ.", "Recognizes speech on this Mac. Works offline. ~630 MB.")
+        case .downloading: return tr("Завантажуємо останню версію…", "Downloading the latest version…")
+        case .preparing: return tr("Готуємо модель до роботи…", "Preparing the model…")
+        case .ready: return tr("Встановлено · працює офлайн", "Installed · works offline")
+        case .failed(let message): return tr("Не вдалося: \(message)", "Failed: \(message)")
         }
     }
 
     @ViewBuilder private var trailing: some View {
         switch state.modelStatus {
         case .notDownloaded:
-            Button("Завантажити") { state.prepareModel() }
+            Button(tr("Завантажити", "Download")) { state.prepareModel() }
                 .buttonStyle(PearlButtonStyle())
                 .controlSize(.small)
         case .failed:
-            Button("Спробувати ще") { state.prepareModel() }
+            Button(tr("Спробувати ще", "Try again")) { state.prepareModel() }
                 .buttonStyle(GlassButtonStyle(compact: true))
         case .downloading(let fraction):
             Text("\(Int(fraction * 100))%")
@@ -452,7 +455,7 @@ struct ModelCardView: View {
         case .preparing:
             ProgressView().controlSize(.small)
         case .ready:
-            Label("Готово", systemImage: "checkmark.circle.fill")
+            Label(tr("Готово", "Ready"), systemImage: "checkmark.circle.fill")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .symbolRenderingMode(.multicolor)
@@ -494,9 +497,9 @@ struct TranscriptCardView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.secondary)
                 Spacer()
-                IconCircleButton(symbol: "doc.on.doc", label: "Скопіювати", action: onCopy)
+                IconCircleButton(symbol: "doc.on.doc", label: tr("Скопіювати", "Copy"), action: onCopy)
                 if let onShare {
-                    IconCircleButton(symbol: "square.and.arrow.up", label: "Поділитися", action: onShare)
+                    IconCircleButton(symbol: "square.and.arrow.up", label: tr("Поділитися", "Share"), action: onShare)
                 }
             }
         }
@@ -524,7 +527,7 @@ struct HistoryRowView: View {
                     .foregroundStyle(Color(hex: 0x8DB4F2))
                     .frame(width: dense ? 20 : 26, height: dense ? 20 : 26)
                     .background(Circle().fill(Color(hex: 0x8DB4F2).opacity(0.14)))
-                    .help("Мітинг")
+                    .help(tr("Мітинг", "Meeting"))
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(transcript.heading)
@@ -603,7 +606,7 @@ struct PageDotsView: View {
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: current)
         .accessibilityElement()
-        .accessibilityLabel("Крок \(current + 1) з \(total)")
+        .accessibilityLabel(tr("Крок \(current + 1) з \(total)", "Step \(current + 1) of \(total)"))
     }
 }
 
@@ -692,7 +695,7 @@ struct SpeakerTag: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: SpeakerStyle.symbol(speaker)).font(.system(size: size - 2, weight: .semibold))
-            Text(speaker).font(.system(size: size, weight: .semibold))
+            Text(Format.speaker(speaker)).font(.system(size: size, weight: .semibold))
         }
         .foregroundStyle(SpeakerStyle.color(speaker))
         .padding(.horizontal, 8)
@@ -706,7 +709,7 @@ struct MeetingBadge: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "person.2.fill").font(.system(size: 9, weight: .bold))
-            Text("Мітинг").font(.system(size: 11, weight: .semibold))
+            Text(tr("Мітинг", "Meeting")).font(.system(size: 11, weight: .semibold))
         }
         .foregroundStyle(Color(hex: 0x8DB4F2))
         .padding(.horizontal, 7)
@@ -768,9 +771,9 @@ struct FailedRecordingView: View {
             Image(systemName: "waveform.badge.exclamationmark")
                 .font(.system(size: 30, weight: .regular))
                 .foregroundStyle(Theme.coralLight)
-            Text(isMeeting ? "Мітинг не розпізнано" : "Запис не розпізнано")
+            Text(isMeeting ? tr("Мітинг не розпізнано", "Meeting not transcribed") : tr("Запис не розпізнано", "Recording not transcribed"))
                 .font(.system(size: 17, weight: .semibold))
-            Text("Аудіо збережено — нічого не загубилось. Спробуйте розпізнати ще раз.")
+            Text(tr("Аудіо збережено — нічого не загубилось. Спробуйте розпізнати ще раз.", "The audio is saved, nothing is lost. Try transcribing it again."))
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
@@ -782,7 +785,7 @@ struct FailedRecordingView: View {
                     } else {
                         Image(systemName: "arrow.clockwise")
                     }
-                    Text(retrying ? "Розпізнаю…" : "Повторити")
+                    Text(retrying ? tr("Розпізнаю…", "Transcribing…") : tr("Повторити", "Retry"))
                 }
                 .font(.system(size: 13, weight: .semibold))
                 .padding(.horizontal, 18)

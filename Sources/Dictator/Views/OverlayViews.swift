@@ -15,7 +15,7 @@ struct QuickPickerView: View {
                 Image(systemName: "clock")
                     .font(.system(size: 18))
                     .foregroundStyle(Theme.secondary)
-                TextField("Пошук в історії", text: $model.query)
+                TextField(tr("Пошук в історії", "Search history"), text: $model.query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 19))
                     .focused($searchFocused)
@@ -29,7 +29,7 @@ struct QuickPickerView: View {
             Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1).padding(.horizontal, 8).padding(.bottom, 6)
 
             if results.isEmpty {
-                Text(state.history.isEmpty ? "Історія поки порожня" : "Нічого не знайдено")
+                Text(state.history.isEmpty ? tr("Історія поки порожня", "History is empty") : tr("Нічого не знайдено", "Nothing found"))
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity)
@@ -42,7 +42,7 @@ struct QuickPickerView: View {
                             transcript: item,
                             selected: selected,
                             hint: selected ? "↩" : nil,
-                            hintLabel: selected ? (model.copiedID == item.id ? "Скопійовано" : "Вставити") : nil)
+                            hintLabel: selected ? (model.copiedID == item.id ? tr("Скопійовано", "Copied") : tr("Вставити", "Paste")) : nil)
                             .onHover { inside in if inside { model.selection = index } }
                             .onTapGesture { model.choose(at: index) }
                     }
@@ -50,11 +50,11 @@ struct QuickPickerView: View {
             }
 
             HStack(spacing: 14) {
-                hint("↑ ↓", "вибрати")
-                hint("↩", "вставити")
-                hint("⌘C", "скопіювати")
+                hint("↑ ↓", tr("вибрати", "select"))
+                hint("↩", tr("вставити", "paste"))
+                hint("⌘C", tr("скопіювати", "copy"))
                 Spacer()
-                hint("esc", "закрити")
+                hint("esc", tr("закрити", "close"))
             }
             .padding(.horizontal, 12)
             .padding(.top, 10)
@@ -131,7 +131,7 @@ struct MenuBarMenuView: View {
                         }
                     }
                     .frame(width: 28, height: 28)
-                    Text(state.phase.isLive ? "Зупинити диктування" : "Почати диктування")
+                    Text(state.phase.isLive ? tr("Зупинити диктування", "Stop dictation") : tr("Почати диктування", "Start dictation"))
                         .font(.system(size: 14, weight: .semibold))
                     Spacer()
                     ShortcutView(shortcut: state.shortcut(.dictation))
@@ -193,10 +193,10 @@ struct MenuBarMenuView: View {
             separator
 
             HStack {
-                Text("Останні").sectionLabel()
+                Text(tr("Останні", "Recent")).sectionLabel()
                 Spacer()
                 HStack(spacing: 6) {
-                    Text("Уся історія").font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                    Text(tr("Уся історія", "All history")).font(.system(size: 12)).foregroundStyle(Theme.secondary)
                     ShortcutView(shortcut: state.shortcut(.history))
                 }
             }
@@ -204,7 +204,7 @@ struct MenuBarMenuView: View {
             .padding(.bottom, 4)
 
             if state.history.isEmpty {
-                Text("Тут з’являться ваші записи")
+                Text(tr("Тут з’являться ваші записи", "Your recordings will show up here"))
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondary)
                     .padding(.horizontal, 10)
@@ -224,15 +224,15 @@ struct MenuBarMenuView: View {
 
             separator
 
-            menuItem("Відкрити Слово") {
+            menuItem(tr("Відкрити Слово", "Open Слово")) {
                 state.section = .record
                 openMain()
             }
-            menuItem("Налаштування…", key: "⌘,") {
+            menuItem(tr("Налаштування…", "Settings…"), key: "⌘,") {
                 state.section = .settings
                 openMain()
             }
-            menuItem("Вийти зі Слова", key: "⌘Q") {
+            menuItem(tr("Вийти зі Слова", "Quit Слово"), key: "⌘Q") {
                 NSApp.terminate(nil)
             }
         }
@@ -245,15 +245,15 @@ struct MenuBarMenuView: View {
 
     private var status: String {
         switch state.phase {
-        case .recording, .holding: return "Запис · \(Format.clock(state.elapsed))"
-        case .transcribing: return "Розпізнаю…"
+        case .recording, .holding: return tr("Запис · \(Format.clock(state.elapsed))", "Recording · \(Format.clock(state.elapsed))")
+        case .transcribing: return tr("Розпізнаю…", "Transcribing…")
         case .idle:
             switch state.modelStatus {
-            case .ready: return "Parakeet · готово"
-            case .downloading(let f): return "Завантаження \(Int(f * 100))%"
-            case .preparing: return "Готую модель…"
-            case .notDownloaded: return "Модель не завантажена"
-            case .failed: return "Помилка моделі"
+            case .ready: return tr("Parakeet · готово", "Parakeet · ready")
+            case .downloading(let f): return tr("Завантаження \(Int(f * 100))%", "Downloading \(Int(f * 100))%")
+            case .preparing: return tr("Готую модель…", "Preparing model…")
+            case .notDownloaded: return tr("Модель не завантажена", "Model not downloaded")
+            case .failed: return tr("Помилка моделі", "Model error")
             }
         }
     }
@@ -264,17 +264,17 @@ struct MenuBarMenuView: View {
 
     private var meetingSubtitle: String {
         switch state.meetingPhase {
-        case .idle: return "Мікрофон і звук дзвінка"
-        case .recording: return "● Іде запис · \(Format.clock(state.meetingElapsed))"
-        case .processing: return "Розпізнаю розмову"
+        case .idle: return tr("Мікрофон і звук дзвінка", "Microphone and call audio")
+        case .recording: return tr("● Іде запис · \(Format.clock(state.meetingElapsed))", "● Recording · \(Format.clock(state.meetingElapsed))")
+        case .processing: return tr("Розпізнаю розмову", "Transcribing the call")
         }
     }
 
     private var meetingTitle: String {
         switch state.meetingPhase {
-        case .idle: return "Записати мітинг"
-        case .recording: return "Зупинити мітинг · \(Format.clock(state.meetingElapsed))"
-        case .processing: return "Мітинг обробляється…"
+        case .idle: return tr("Записати мітинг", "Record meeting")
+        case .recording: return tr("Зупинити мітинг · \(Format.clock(state.meetingElapsed))", "Stop meeting · \(Format.clock(state.meetingElapsed))")
+        case .processing: return tr("Мітинг обробляється…", "Processing meeting…")
         }
     }
 

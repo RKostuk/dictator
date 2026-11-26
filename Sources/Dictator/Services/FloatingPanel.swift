@@ -89,7 +89,7 @@ final class QuickPickerController {
         // Opened over Слово's own window: ⌘V would land in Слово, which has no text field.
         if NSWorkspace.shared.frontmostApplication == NSRunningApplication.current {
             Paster.copy(transcript.text)
-            AppState.shared.showToast("Скопійовано · ⌘V, щоб вставити")
+            AppState.shared.showToast(tr("Скопійовано · ⌘V, щоб вставити", "Copied · ⌘V to paste"))
             return
         }
         // The panel never activated our app, so the previous app still has the cursor.

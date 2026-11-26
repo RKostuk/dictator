@@ -90,6 +90,6 @@ actor Transcriber {
 
     enum TranscriberError: LocalizedError {
         case notReady
-        var errorDescription: String? { "Модель Parakeet ще не завантажена." }
+        var errorDescription: String? { tr("Модель Parakeet ще не завантажена.", "The Parakeet model isn't downloaded yet.") }
     }
 }

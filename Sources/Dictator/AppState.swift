@@ -57,6 +57,14 @@ final class AppState: ObservableObject {
     @Published var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: Keys.sound) } }
     @Published var punctuation: Bool { didSet { defaults.set(punctuation, forKey: Keys.punctuation) } }
     @Published var languageCode: String { didSet { defaults.set(languageCode, forKey: Keys.language) } }
+    /// The interface language; "system" follows the Mac. Strings read `Lang.current`, so
+    /// it is updated first and the views are rebuilt with the new language.
+    @Published var uiLanguage: UILanguage {
+        didSet {
+            Lang.current = uiLanguage.resolved
+            defaults.set(uiLanguage.rawValue, forKey: UILanguage.defaultsKey)
+        }
+    }
     /// `AudioDevices.automatic` or a device UID.
     @Published var microphoneUID: String { didSet { defaults.set(microphoneUID, forKey: Keys.microphone) } }
     @Published var microphones: [AudioInputDevice] = []
@@ -150,6 +158,7 @@ final class AppState: ObservableObject {
         soundEnabled = defaults.bool(forKey: Keys.sound)
         punctuation = defaults.bool(forKey: Keys.punctuation)
         languageCode = defaults.string(forKey: Keys.language) ?? "auto"
+        uiLanguage = UILanguage.stored
         microphoneUID = defaults.string(forKey: Keys.microphone) ?? AudioDevices.automatic
         mcpEnabled = defaults.bool(forKey: Keys.mcp)
         meetingSummaries = defaults.bool(forKey: Keys.summaries)
@@ -229,7 +238,7 @@ final class AppState: ObservableObject {
     var automaticMicrophoneName: String {
         if let device = AudioDevices.resolve(AudioDevices.automatic) { return device.name }
         let defaultID = AudioDevices.defaultInputID()
-        return AudioDevices.inputs().first { $0.id == defaultID }?.name ?? "Системний"
+        return AudioDevices.inputs().first { $0.id == defaultID }?.name ?? tr("Системний", "System default")
     }
 
     func refreshPermissions() {
@@ -366,7 +375,7 @@ final class AppState: ObservableObject {
         case .ready, .preparing, .downloading:
             break
         case .notDownloaded, .failed:
-            showToast("Спершу завантажте модель Parakeet")
+            showToast(tr("Спершу завантажте модель Parakeet", "Download the Parakeet model first"))
             section = .settings
             openMainWindow()
             return
@@ -374,7 +383,7 @@ final class AppState: ObservableObject {
 
         guard Permissions.microphoneGranted else {
             requestMicrophone()
-            showToast("Дозвольте доступ до мікрофона")
+            showToast(tr("Дозвольте доступ до мікрофона", "Allow microphone access"))
             return
         }
 
@@ -443,7 +452,7 @@ final class AppState: ObservableObject {
         if wasReady { playSound(start: false) }
 
         guard commit, samples.count >= 5_000 else {
-            if commit { showToast(wasReady ? "Нічого не почув" : "Мікрофон не встиг увімкнутися") }
+            if commit { showToast(wasReady ? tr("Нічого не почув", "Didn't hear anything") : tr("Мікрофон не встиг увімкнутися", "The mic didn't turn on in time")) }
             phase = .idle
             overlay.hideDictation()
             return
@@ -474,7 +483,7 @@ final class AppState: ObservableObject {
                 let text = try await transcribeDictation(samples)
                 guard !text.isEmpty else {
                     audio.map(RecordingVault.remove)
-                    showToast("Нічого не почув")
+                    showToast(tr("Нічого не почув", "Didn't hear anything"))
                     return
                 }
                 let item = Transcript(id: id, text: text, date: Date(), duration: duration)
@@ -498,7 +507,7 @@ final class AppState: ObservableObject {
                 history.insert(item, at: 0)
                 HistoryStore.save(history)
                 selectedHistoryID = item.id
-                showToast("Не вдалося розпізнати — запис збережено в історії")
+                showToast(tr("Не вдалося розпізнати — запис збережено в історії", "Couldn't transcribe — the recording is saved in history"))
             }
         }
     }
@@ -515,7 +524,7 @@ final class AppState: ObservableObject {
         while modelStatus != .ready {
             switch modelStatus {
             case .failed(let message): throw AppError.model(message)
-            case .notDownloaded: throw AppError.model("Модель Parakeet не завантажена.")
+            case .notDownloaded: throw AppError.model(tr("Модель Parakeet не завантажена.", "The Parakeet model is not downloaded."))
             default: try? await Task.sleep(nanoseconds: 300_000_000)
             }
         }
@@ -527,7 +536,7 @@ final class AppState: ObservableObject {
         var errorDescription: String? {
             switch self {
             case .model(let message): return message
-            case .missingAudio: return "Аудіо цього запису не знайдено."
+            case .missingAudio: return tr("Аудіо цього запису не знайдено.", "This recording's audio was not found.")
             }
         }
     }
@@ -535,7 +544,7 @@ final class AppState: ObservableObject {
     private func deliver(_ item: Transcript, from source: RecordingSource) {
         DiagnosticLog.write("dictation finished source=\(source) afterAction=\(afterAction.rawValue)")
         if afterAction == .nothing {
-            showToast("Збережено в історії")
+            showToast(tr("Збережено в історії", "Saved to history"))
             return
         }
         // Right ⌘ pressed while Слово itself is in front: ⌘V would land in our own window,
@@ -547,13 +556,13 @@ final class AppState: ObservableObject {
             // Our own window has the focus: there is nowhere else to paste, so just copy.
             if afterAction != .pasteOnly {
                 Paster.copy(item.text)
-                showToast("Скопійовано · ⌘V, щоб вставити")
+                showToast(tr("Скопійовано · ⌘V, щоб вставити", "Copied · ⌘V to paste"))
             }
         case .hotkey, .menu:
             if !Paster.deliver(item.text, action: afterAction) {
                 // Without Accessibility macOS silently drops the ⌘V we send.
                 refreshPermissions()
-                showToast("Немає дозволу на вставлення · текст скопійовано")
+                showToast(tr("Немає дозволу на вставлення · текст скопійовано", "No permission to paste · text copied"))
                 Permissions.requestAccessibility()
             }
         }
@@ -619,7 +628,7 @@ final class AppState: ObservableObject {
         guard meetingPhase == .idle else { return }
         switch modelStatus {
         case .notDownloaded, .failed:
-            showToast("Спершу завантажте модель Parakeet")
+            showToast(tr("Спершу завантажте модель Parakeet", "Download the Parakeet model first"))
             section = .settings
             openMainWindow()
             return
@@ -627,7 +636,7 @@ final class AppState: ObservableObject {
         }
         guard Permissions.microphoneGranted else {
             requestMicrophone()
-            showToast("Дозвольте доступ до мікрофона")
+            showToast(tr("Дозвольте доступ до мікрофона", "Allow microphone access"))
             return
         }
 
@@ -865,7 +874,7 @@ final class AppState: ObservableObject {
                 removeEcho: tracks.outputWasSpeakers)
             guard !segments.isEmpty else {
                 if let existing { history.removeAll { $0.id == existing } ; HistoryStore.save(history) }
-                showToast("У мітингу нічого не почув")
+                showToast(tr("У мітингу нічого не почув", "Didn't hear anything in the meeting"))
                 RecordingVault.remove(tracks.directory)
                 return
             }
@@ -876,7 +885,7 @@ final class AppState: ObservableObject {
             saved.marks = marks.isEmpty ? nil : marks
             saved.notes = notes.isEmpty ? nil : notes
             upsert(saved)
-            showToast("Мітинг збережено в історії")
+            showToast(tr("Мітинг збережено в історії", "Meeting saved to history"))
             if meetingSummaries { summarize(saved) }
             // The audio is only a means to the transcript; drop it once that is saved.
             RecordingVault.remove(tracks.directory)
@@ -886,7 +895,7 @@ final class AppState: ObservableObject {
                 id: existing ?? UUID(), text: "", date: date, duration: tracks.duration, kind: .meeting,
                 audioFile: folder, failed: true, marks: marks.isEmpty ? nil : marks, notes: notes.isEmpty ? nil : notes)
             upsert(item)
-            showToast("Мітинг не розпізнано — аудіо збережено, спробуйте ще в історії")
+            showToast(tr("Мітинг не розпізнано — аудіо збережено, спробуйте ще в історії", "Meeting not transcribed — audio saved, retry from history"))
         }
     }
 
@@ -933,7 +942,7 @@ final class AppState: ObservableObject {
             } catch {
                 DiagnosticLog.write(
                     "meeting summary failed: \(String(describing: error).replacingOccurrences(of: "\n", with: " ").prefix(600))")
-                showToast("Не вдалося підсумувати мітинг")
+                showToast(tr("Не вдалося підсумувати мітинг", "Couldn't summarize the meeting"))
             }
         }
     }
@@ -1022,7 +1031,7 @@ final class AppState: ObservableObject {
                 let samples = try RecordingVault.load(url)
                 let text = try await transcribeDictation(samples)
                 guard !text.isEmpty else {
-                    showToast("Нічого не почув")
+                    showToast(tr("Нічого не почув", "Didn't hear anything"))
                     return
                 }
                 var fixed = item
@@ -1031,7 +1040,7 @@ final class AppState: ObservableObject {
                 fixed.audioFile = nil
                 upsert(fixed)
                 RecordingVault.remove(url)
-                showToast("Розпізнано")
+                showToast(tr("Розпізнано", "Transcribed"))
             } catch {
                 showToast(error.localizedDescription)
             }
@@ -1049,7 +1058,7 @@ final class AppState: ObservableObject {
 
     func copy(_ item: Transcript) {
         Paster.copy(item.text)
-        showToast("Скопійовано")
+        showToast(tr("Скопійовано", "Copied"))
     }
 
     /// Copies a past transcript and pastes it into the app that was in front.
@@ -1102,19 +1111,19 @@ final class AppState: ObservableObject {
     func pasteLatest() {
         if picker.isVisible { picker.hide() }
         guard let item = history.first(where: { !$0.isMeeting && !$0.isFailed && !$0.text.isEmpty }) else {
-            showToast("Ще немає що вставити")
+            showToast(tr("Ще немає що вставити", "Nothing to paste yet"))
             return
         }
         DiagnosticLog.write("paste latest frontmost=\(DiagnosticLog.frontmost)")
         if NSWorkspace.shared.frontmostApplication == NSRunningApplication.current {
             Paster.copy(item.text)
-            showToast("Скопійовано · ⌘V, щоб вставити")
+            showToast(tr("Скопійовано · ⌘V, щоб вставити", "Copied · ⌘V to paste"))
             return
         }
         let action: AfterAction = afterAction.pastes ? afterAction : .pasteAndCopy
         if !Paster.deliver(item.text, action: action) {
             refreshPermissions()
-            showToast("Немає дозволу на вставлення · текст скопійовано")
+            showToast(tr("Немає дозволу на вставлення · текст скопійовано", "No permission to paste · text copied"))
             Permissions.requestAccessibility()
         }
     }
@@ -1155,10 +1164,10 @@ final class AppState: ObservableObject {
     }
 
     var hintTitle: String {
-        mode == .tap ? "Натисніть і говоріть" : "Утримуйте і говоріть"
+        mode == .tap ? tr("Натисніть і говоріть", "Press and speak") : tr("Утримуйте і говоріть", "Hold and speak")
     }
 
     var stopHint: String {
-        mode == .tap ? "Натисніть ще раз, щоб зупинити" : "Відпустіть, щоб завершити"
+        mode == .tap ? tr("Натисніть ще раз, щоб зупинити", "Press again to stop") : tr("Відпустіть, щоб завершити", "Let go to finish")
     }
 }

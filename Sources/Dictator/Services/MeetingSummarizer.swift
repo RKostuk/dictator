@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 
 #if canImport(FoundationModels)
 import FoundationModels
@@ -30,15 +31,15 @@ actor MeetingSummarizer {
             case .available:
                 return .available
             case .unavailable(.appleIntelligenceNotEnabled):
-                return .unavailable("Увімкніть Apple Intelligence у Параметрах системи, щоб отримувати підсумки.")
+                return .unavailable(tr("Увімкніть Apple Intelligence у Параметрах системи, щоб отримувати підсумки.", "Turn on Apple Intelligence in System Settings to get summaries."))
             case .unavailable(.modelNotReady):
-                return .unavailable("Модель Apple ще завантажується. Спробуйте трохи згодом.")
+                return .unavailable(tr("Модель Apple ще завантажується. Спробуйте трохи згодом.", "Apple's model is still downloading. Try again a bit later."))
             case .unavailable:
-                return .unavailable("Підсумки потребують Mac з Apple Intelligence.")
+                return .unavailable(tr("Підсумки потребують Mac з Apple Intelligence.", "Summaries need a Mac with Apple Intelligence."))
             }
         }
         #endif
-        return .unavailable("Підсумки доступні на macOS 26 і новіших.")
+        return .unavailable(tr("Підсумки доступні на macOS 26 і новіших.", "Summaries need macOS 26 or later."))
     }
 
     /// The model's context is 8 192 tokens (about 20 000 characters of Ukrainian), so a
@@ -59,6 +60,10 @@ actor MeetingSummarizer {
             }
             let chunks = Self.chunks(of: lines)
             guard !chunks.isEmpty else { return nil }
+            // Write the summary in the language the call was held in, not the interface's.
+            let language = Self.replyLanguage(for: conversation)
+            let notesInstructions = Self.notesInstructions(language)
+            let summaryInstructions = Self.summaryInstructions(language)
 
             var material: String
             if chunks.count == 1 {
@@ -66,7 +71,7 @@ actor MeetingSummarizer {
             } else {
                 var notes: [String] = []
                 for chunk in chunks.prefix(Self.maxChunks) {
-                    let session = LanguageModelSession(instructions: Self.notesInstructions)
+                    let session = LanguageModelSession(instructions: notesInstructions)
                     let reply = try await session.respond(to: "Фрагмент розмови:\n\(chunk)")
                     notes.append(reply.content.trimmingCharacters(in: .whitespacesAndNewlines))
                 }
@@ -80,7 +85,7 @@ actor MeetingSummarizer {
                 return nil
             }
             do {
-                let session = LanguageModelSession(instructions: Self.summaryInstructions)
+                let session = LanguageModelSession(instructions: summaryInstructions)
                 let reply = try await session.respond(to: material, schema: schema)
                 guard var result = Self.result(from: reply.content, others: Set(others), userSpoke: speakers.contains(MeetingAssembler.me))
                 else { return nil }
@@ -94,7 +99,7 @@ actor MeetingSummarizer {
                 // ones — so the retry asks for the same summary as text and reads it back.
                 DiagnosticLog.write("summary retry after: \(String(describing: error).replacingOccurrences(of: "\n", with: " ").prefix(400))")
                 let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
-                let session = LanguageModelSession(model: model, instructions: Self.summaryInstructions)
+                let session = LanguageModelSession(model: model, instructions: summaryInstructions)
                 let reply = try await session.respond(to: material + "\n\n" + Self.textFormat)
                 guard var result = Self.parseText(reply.content, userSpoke: speakers.contains(MeetingAssembler.me))
                 else { return nil }
@@ -106,23 +111,42 @@ actor MeetingSummarizer {
         return nil
     }
 
-    private static let notesInstructions = """
-        Ти занотовуєш фрагменти робочих розмов. Відповідай українською. \
+    /// "українською", "англійською"…: the language most of the conversation is in.
+    static func replyLanguage(for conversation: [ConversationEntry]) -> String {
+        let text = conversation.compactMap { entry -> String? in
+            if case .segment(let s) = entry { return s.text }
+            return nil
+        }.joined(separator: " ")
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(String(text.prefix(4_000)))
+        let names: [NLLanguage: String] = [
+            .ukrainian: "українською", .english: "англійською", .russian: "російською", .polish: "польською",
+            .german: "німецькою", .french: "французькою", .spanish: "іспанською", .italian: "італійською",
+            .portuguese: "португальською", .czech: "чеською",
+        ]
+        guard let dominant = recognizer.dominantLanguage, let name = names[dominant] else {
+            return "тією ж мовою, що й розмова"
+        }
+        return name
+    }
+
+    private static func notesInstructions(_ language: String) -> String { """
+        Ти занотовуєш фрагменти робочих розмов. Відповідай \(language) — мовою розмови. \
         Дай 3–6 коротких пунктів: про що говорили, рішення, хто що робить і до коли. \
         Рядки з ★ і коментарі користувача обов’язково занотуй. \
         Якщо в фрагменті видно справжнє ім’я когось із «Співрозмовник N» (людина назвалась \
         або до неї звернулись на ім’я і вона відповіла) — напиши окремим пунктом: «Співрозмовник N — ім’я». \
         Кожен пункт з нового рядка, починай з «- ».
-        """
+        """ }
 
-    private static let summaryInstructions = """
-        Ти підсумовуєш робочі розмови. Відповідай українською, коротко і без вигадок. \
+    private static func summaryInstructions(_ language: String) -> String { """
+        Ти підсумовуєш робочі розмови. Відповідай \(language) — мовою розмови, коротко і без вигадок. \
         «Я» — це користувач застосунку. Моменти з ★ і коментарі користувача обов’язково відобрази. \
         Задачі — лише конкретні дії, про які в розмові справді домовились, і не повторюй у них рішення. \
         Виконавець задачі — «Я» лише тоді, коли користувач сам за неї взявся; ім’я — коли його назвали; \
         інакше залиш виконавця порожнім. Якщо задач немає — залиш список порожнім. \
         Ім’я учасника вказуй лише тоді, коли воно прямо звучить у розмові; якщо не впевнений — не вказуй.
-        """
+        """ }
 
     #if canImport(FoundationModels)
     @available(macOS 26, *)

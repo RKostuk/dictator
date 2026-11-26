@@ -251,11 +251,11 @@ final class MeetingRecorder {
                     system = capture
                 } catch {
                     DiagnosticLog.write("meeting system audio failed: \(error.localizedDescription)")
-                    systemNote = "Звук системи недоступний — записую тільки мікрофон."
+                    systemNote = tr("Звук системи недоступний — записую тільки мікрофон.", "System audio unavailable — recording the mic only.")
                 }
             }
         } else {
-            systemNote = "Звук системи пишеться лише на macOS 14.2 і новіших — записую тільки мікрофон."
+            systemNote = tr("Звук системи пишеться лише на macOS 14.2 і новіших — записую тільки мікрофон.", "System audio needs macOS 14.2 or later — recording the mic only.")
         }
 
         var micError: Error?
