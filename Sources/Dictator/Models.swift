@@ -98,7 +98,27 @@ struct Transcript: Identifiable, Codable, Hashable {
     /// The whole meeting as Markdown: title, key points, conversation.
     var markdown: String {
         guard isMeeting else { return text }
-        var out = "# \(title ?? tr("Мітинг \(Format.day(date)), \(Format.time(date))", "Meeting \(Format.day(date)), \(Format.time(date))"))\n\n"
+        return markdownHeading + markdownSummaryBody + markdownConversationBody + "\n"
+    }
+
+    /// The summary only: title, in short, decisions and tasks.
+    var summaryMarkdown: String {
+        guard isMeeting else { return text }
+        return (markdownHeading + markdownSummaryBody).trimmingCharacters(in: .whitespacesAndNewlines) + "\n"
+    }
+
+    /// The conversation only, with ★ moments and comments in place.
+    var conversationMarkdown: String {
+        guard isMeeting else { return text }
+        return markdownHeading + markdownConversationBody + "\n"
+    }
+
+    private var markdownHeading: String {
+        "# \(title ?? tr("Мітинг \(Format.day(date)), \(Format.time(date))", "Meeting \(Format.day(date)), \(Format.time(date))"))\n\n"
+    }
+
+    private var markdownSummaryBody: String {
+        var out = ""
         if let tldr, !tldr.isEmpty { out += "\(tldr)\n\n" }
         if let decisions, !decisions.isEmpty {
             out += tr("## Рішення\n\n", "## Decisions\n\n") + decisions.map { "- \($0)" }.joined(separator: "\n") + "\n\n"
@@ -111,15 +131,18 @@ struct Transcript: Identifiable, Codable, Hashable {
         if tldr == nil, let summary, !summary.isEmpty {
             out += tr("## Підсумок\n\n", "## Summary\n\n") + summary.map { "- \($0)" }.joined(separator: "\n") + "\n\n"
         }
-        out += tr("## Розмова\n\n", "## Conversation\n\n")
-        out += conversation.map { entry -> String in
-            switch entry {
-            case .segment(let s): return "**\(Format.speaker(s.speaker)):** \(s.text)"
-            case .mark(let t): return tr("★ *\(Format.clock(t)) — важливий момент*", "★ *\(Format.clock(t)) — key moment*")
-            case .note(let n): return "✎ *\(Format.clock(n.time)) — \(n.text)*"
-            }
-        }.joined(separator: "\n\n")
-        return out + "\n"
+        return out
+    }
+
+    private var markdownConversationBody: String {
+        tr("## Розмова\n\n", "## Conversation\n\n")
+            + conversation.map { entry -> String in
+                switch entry {
+                case .segment(let s): return "**\(Format.speaker(s.speaker)):** \(s.text)"
+                case .mark(let t): return tr("★ *\(Format.clock(t)) — важливий момент*", "★ *\(Format.clock(t)) — key moment*")
+                case .note(let n): return "✎ *\(Format.clock(n.time)) — \(n.text)*"
+                }
+            }.joined(separator: "\n\n")
     }
 
     var wordCount: Int {
@@ -221,13 +244,11 @@ enum RecordingSource {
 enum SidebarItem: Hashable, CaseIterable {
     case record
     case history
-    case settings
 
     var title: String {
         switch self {
         case .record: return tr("Запис", "Record")
         case .history: return tr("Історія", "History")
-        case .settings: return tr("Налаштування", "Settings")
         }
     }
 
@@ -235,7 +256,6 @@ enum SidebarItem: Hashable, CaseIterable {
         switch self {
         case .record: return "mic"
         case .history: return "clock"
-        case .settings: return "slider.horizontal.3"
         }
     }
 }

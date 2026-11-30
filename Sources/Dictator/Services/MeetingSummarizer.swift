@@ -65,20 +65,21 @@ actor MeetingSummarizer {
             let notesInstructions = Self.notesInstructions(language)
             let summaryInstructions = Self.summaryInstructions(language)
 
+            let others = speakers.filter { $0 != MeetingAssembler.me }
+            let cast = "Учасники: Я (користувач застосунку)" + (others.isEmpty ? "" : ", " + others.joined(separator: ", ")) + ".\n\n"
             var material: String
             if chunks.count == 1 {
-                material = "Розмова:\n" + chunks[0]
+                material = cast + "Розмова:\n" + chunks[0]
             } else {
                 var notes: [String] = []
                 for chunk in chunks.prefix(Self.maxChunks) {
                     let session = LanguageModelSession(instructions: notesInstructions)
-                    let reply = try await session.respond(to: "Фрагмент розмови:\n\(chunk)")
+                    let reply = try await session.respond(to: cast + "Фрагмент розмови:\n\(chunk)")
                     notes.append(reply.content.trimmingCharacters(in: .whitespacesAndNewlines))
                 }
-                material = "Нотатки з розмови по частинах:\n" + notes.joined(separator: "\n")
+                material = cast + "Нотатки з розмови по частинах:\n" + notes.joined(separator: "\n")
             }
 
-            let others = speakers.filter { $0 != MeetingAssembler.me }
             let schema = try Self.schema(others: others)
             let segments = conversation.compactMap { entry -> SpeakerSegment? in
                 if case .segment(let s) = entry { return s }
@@ -101,7 +102,7 @@ actor MeetingSummarizer {
                 let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
                 let session = LanguageModelSession(model: model, instructions: summaryInstructions)
                 let reply = try await session.respond(to: material + "\n\n" + Self.textFormat)
-                guard var result = Self.parseText(reply.content, userSpoke: speakers.contains(MeetingAssembler.me))
+                guard var result = Self.parseText(reply.content, others: Set(others), userSpoke: speakers.contains(MeetingAssembler.me))
                 else { return nil }
                 result.names = await Self.mergeNames(result.names, addressed: Self.addressedNames(in: segments))
                 return result
@@ -131,49 +132,79 @@ actor MeetingSummarizer {
     }
 
     private static func notesInstructions(_ language: String) -> String { """
-        Ти занотовуєш фрагменти робочих розмов. Відповідай \(language) — мовою розмови. \
-        Дай 3–6 коротких пунктів: про що говорили, рішення, хто що робить і до коли. \
+        Ти занотовуєш фрагмент робочої розмови. Пиши \(language) — мовою розмови, лише те, що справді прозвучало. \
+        Кожен рядок розмови — «Мовець: слова». «Я» — користувач застосунку, «Співрозмовник…» — інші учасники. \
+        Коли співрозмовник каже «я зроблю» — це він, а не «Я». \
+        Дай 3–8 коротких пунктів: про що говорили, конкретні деталі (цифри, дати, суми, назви), що вирішили, \
+        хто що пообіцяв зробити — з міткою мовця, наприклад «Співрозмовник 2 надішле договір до п’ятниці». \
         Рядки з ★ і коментарі користувача обов’язково занотуй. \
-        Якщо в фрагменті видно справжнє ім’я когось із «Співрозмовник N» (людина назвалась \
-        або до неї звернулись на ім’я і вона відповіла) — напиши окремим пунктом: «Співрозмовник N — ім’я». \
+        Якщо видно справжнє ім’я когось із «Співрозмовник…» (назвався або до нього звернулись на ім’я) — окремим пунктом: «Співрозмовник N — ім’я». \
         Кожен пункт з нового рядка, починай з «- ».
         """ }
 
     private static func summaryInstructions(_ language: String) -> String { """
-        Ти підсумовуєш робочі розмови. Відповідай \(language) — мовою розмови, коротко і без вигадок. \
-        «Я» — це користувач застосунку. Моменти з ★ і коментарі користувача обов’язково відобрази. \
-        Задачі — лише конкретні дії, про які в розмові справді домовились, і не повторюй у них рішення. \
-        Виконавець задачі — «Я» лише тоді, коли користувач сам за неї взявся; ім’я — коли його назвали; \
-        інакше залиш виконавця порожнім. Якщо задач немає — залиш список порожнім. \
-        Ім’я учасника вказуй лише тоді, коли воно прямо звучить у розмові; якщо не впевнений — не вказуй.
+        Ти уважний секретар, що підсумовує робочі розмови. Пиши \(language) — мовою розмови. \
+        Тільки те, що справді прозвучало, нічого не вигадуй. Розпізнавання мови буває неточним — розумій за змістом.
+
+        Як читати розмову: кожен рядок — «Мовець: слова». «Я» — користувач застосунку. \
+        «Співрозмовник», «Співрозмовник 1», «Співрозмовник 2»… — інші учасники. \
+        Коли співрозмовник каже «я зроблю», «я надішлю» — це робить він, а не «Я».
+
+        Назва — тема по суті, 3–6 слів, без слів «розмова», «мітинг», «обговорення».
+        Коротко — 2–4 речення: що обговорили і до чого дійшли, з важливими деталями (цифри, дати, суми, назви). \
+        Без загальників на кшталт «розмова закінчилась».
+        Рішення — що вирішили або погодили. Не повторюй тут задачі.
+        Задачі — лише конкретні дії, які хтось пообіцяв зробити або кому їх доручили. \
+        Кожну дію — рівно один раз: не повторюй ту саму задачу іншими словами. \
+        Виконавець — той, хто взявся або кому доручили: «Я» лише тоді, коли сам користувач пообіцяв це зробити \
+        або йому прямо доручили; співрозмовник — коли взявся він чи доручили йому; «Невідомо» — коли не сказано. \
+        Якщо задач немає — порожній список, це нормально.
+        Моменти з ★ і коментарі користувача — найважливіше: обов’язково відобрази їх.
         """ }
+
+    /// The owner the model picks when the conversation does not say who.
+    static let unknownOwner = "Невідомо"
 
     #if canImport(FoundationModels)
     @available(macOS 26, *)
     private static func schema(others: [String]) throws -> GenerationSchema {
+        // The owner is chosen from the people on the call: free text let the model write
+        // «Я» for everything. Never a one-choice enum: the model fails on those (error 1032).
+        let owners = [MeetingAssembler.me] + others + [unknownOwner]
         let task = DynamicGenerationSchema(
             name: "Task",
             properties: [
-                .init(name: "text", description: "Що зробити, коротко", schema: .init(type: String.self)),
+                .init(
+                    name: "text", description: "Що саме зробити — конкретна дія з деталями (що, до коли), без імені виконавця",
+                    schema: .init(type: String.self)),
+                .init(
+                    name: "basis", description: "Хто в розмові взявся за це або кому доручили — коротко",
+                    schema: .init(type: String.self)),
                 .init(
                     name: "owner",
-                    description: "Хто робить: «Я», ім’я учасника або порожньо, якщо невідомо",
-                    schema: .init(type: String.self)),
+                    description: "Виконавець: «Я» лише якщо користувач сам пообіцяв або йому доручили; інакше той, хто взявся; «Невідомо», якщо не сказано",
+                    schema: .init(referenceTo: "Owner")),
             ])
         var properties: [DynamicGenerationSchema.Property] = [
-            .init(name: "title", description: "Назва розмови до 6 слів, по суті", schema: .init(type: String.self)),
+            .init(name: "title", description: "Тема по суті, 3–6 слів", schema: .init(type: String.self)),
             .init(
-                name: "tldr", description: "2–3 речення: про що розмова і чим закінчилась",
+                name: "tldr", description: "2–4 речення: що обговорили, до чого дійшли, з деталями",
                 schema: .init(type: String.self)),
             .init(
                 name: "decisions", description: "Рішення, про які домовились (може бути порожньо)",
                 schema: .init(arrayOf: .init(type: String.self), maximumElements: 5)),
             .init(
-                name: "tasks", description: "Задачі, про які домовились (може бути порожньо)",
-                schema: .init(arrayOf: .init(referenceTo: "Task"), maximumElements: 6)),
+                name: "tasks", description: "Задачі, кожна один раз (може бути порожньо)",
+                schema: .init(arrayOf: .init(referenceTo: "Task"), maximumElements: 8)),
         ]
-        var dependencies = [task]
-        if !others.isEmpty {
+        var dependencies = [task, DynamicGenerationSchema(name: "Owner", anyOf: owners)]
+        if others.count == 1 {
+            properties.append(
+                .init(
+                    name: "otherName",
+                    description: "Справжнє ім’я співрозмовника, якщо воно прямо звучить у розмові; інакше порожньо",
+                    schema: .init(type: String.self)))
+        } else if others.count > 1 {
             dependencies.append(DynamicGenerationSchema(name: "Label", anyOf: others))
             dependencies.append(
                 DynamicGenerationSchema(
@@ -211,35 +242,105 @@ actor MeetingSummarizer {
             item -> MeetingTask? in
             let text = clean((try? item.value(String.self, forProperty: "text")) ?? "")
             guard !text.isEmpty else { return nil }
-            var owner = clean((try? item.value(String.self, forProperty: "owner")) ?? "")
-            // "Я" for a meeting the user never spoke in is the model guessing.
-            if owner == MeetingAssembler.me && !userSpoke { owner = "" }
-            return MeetingTask(text: text, owner: owner.isEmpty ? nil : owner)
+            let owner = normalizedOwner(
+                (try? item.value(String.self, forProperty: "owner")) ?? "", others: others, userSpoke: userSpoke)
+            return MeetingTask(text: text, owner: owner)
         }
-        // Tasks that only repeat a decision add nothing.
-        func key(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
-        let decided = Set(decisions.map(key))
-        let tasksKept = tasks.filter { !decided.contains(key($0.text)) }
+        let (decisionsKept, tasksKept) = deduplicated(decisions: decisions, tasks: tasks)
         var names: [String: String] = [:]
+        if others.count == 1, let label = others.first,
+            let raw = try? content.value(String.self, forProperty: "otherName")
+        {
+            let name = clean(raw)
+            if isPlausibleName(name) { names[label] = name }
+        }
         for person in (try? content.value([GeneratedContent].self, forProperty: "people")) ?? [] {
             guard let label = try? person.value(String.self, forProperty: "label"), others.contains(label),
                 let raw = try? person.value(String.self, forProperty: "name")
             else { continue }
             let name = clean(raw)
-            // A name, not a sentence or a placeholder.
-            let words = name.split(separator: " ")
-            guard !name.isEmpty, words.count <= 3, name != MeetingAssembler.me,
-                !name.lowercased().hasPrefix("співрозмовник"), !name.lowercased().contains("невідом")
-            else { continue }
+            guard isPlausibleName(name) else { continue }
             names[label] = name
         }
         // Two labels can't be the same person.
         let duplicated = Set(Dictionary(grouping: names.values, by: { $0 }).filter { $0.value.count > 1 }.keys)
         names = names.filter { !duplicated.contains($0.value) }
         guard !title.isEmpty || !tldr.isEmpty else { return nil }
-        return Result(title: title, tldr: tldr, decisions: decisions, tasks: tasksKept, names: names)
+        return Result(title: title, tldr: tldr, decisions: decisionsKept, tasks: tasksKept, names: names)
     }
     #endif
+
+    // MARK: Cleaning the model's answer
+
+    /// A name, not a sentence or a placeholder.
+    private static func isPlausibleName(_ name: String) -> Bool {
+        let lowered = name.lowercased()
+        return !name.isEmpty && name.split(separator: " ").count <= 3 && name != MeetingAssembler.me
+            && !lowered.hasPrefix("співрозмовник") && !lowered.contains("невідом") && !lowered.contains("порожн")
+    }
+
+    /// The model's owner as one of the call's labels, a name, or nil when nobody was said.
+    static func normalizedOwner(_ raw: String, others: Set<String>, userSpoke: Bool) -> String? {
+        let owner = raw.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"«»*[]().")))
+        let lowered = owner.lowercased()
+        let meWords: Set<String> = ["я", "користувач", "користувачка", "користувач застосунку", "мені", "user", "me"]
+        let nobody: Set<String> = [
+            "", "невідомо", "невідомий", "порожньо", "немає", "нема", "ніхто", "-", "—", "unknown", "none", "n/a",
+        ]
+        if nobody.contains(lowered) { return nil }
+        if meWords.contains(lowered) {
+            // "Я" for a meeting the user never spoke in is the model guessing.
+            return userSpoke ? MeetingAssembler.me : nil
+        }
+        if others.contains(owner) { return owner }
+        if let label = others.first(where: { $0.lowercased() == lowered }) { return label }
+        // "всі", "ми", "команда" and the like: a shared task, not one person's.
+        if ["всі", "усі", "ми", "команда", "обидва", "разом"].contains(lowered) { return nil }
+        // A name said in the call ("Оля"), not a sentence.
+        return owner.split(separator: " ").count <= 3 ? owner.prefix(1).uppercased() + owner.dropFirst() : nil
+    }
+
+    /// Word stems for comparing phrasings: Ukrainian endings change ("договір"/"договору").
+    private static func stems(_ text: String) -> Set<String> {
+        let stop: Set<String> = ["та", "і", "й", "до", "на", "в", "у", "з", "із", "за", "по", "для", "що", "це", "the", "and", "to"]
+        return Set(
+            text.lowercased()
+                .filter { !"'’ʼ`".contains($0) }  // п’ятниця, пʼятниця, п'ятниця: one word
+                .split(whereSeparator: { !($0.isLetter || $0.isNumber) })
+                .map(String.init)
+                .filter { $0.count > 1 && !stop.contains($0) }
+                .map { String($0.prefix(5)) })
+    }
+
+    /// Two phrasings of the same action: most words of the shorter one are in the longer one.
+    static func sameAction(_ a: String, _ b: String) -> Bool {
+        let x = stems(a), y = stems(b)
+        guard !x.isEmpty, !y.isEmpty else { return a.lowercased() == b.lowercased() }
+        let shared = Double(x.intersection(y).count)
+        return shared / Double(min(x.count, y.count)) >= 0.75
+    }
+
+    /// The small model repeats itself: the same task several times, the same thing as a
+    /// decision and as a task. Keeps each action once — as a task when it is one.
+    static func deduplicated(decisions: [String], tasks: [MeetingTask]) -> ([String], [MeetingTask]) {
+        var keptTasks: [MeetingTask] = []
+        for task in tasks {
+            if let index = keptTasks.firstIndex(where: { sameAction($0.text, task.text) }) {
+                // Keep the first wording, but take an owner the repeat knew and it did not.
+                if keptTasks[index].owner == nil, let owner = task.owner { keptTasks[index].owner = owner }
+                continue
+            }
+            keptTasks.append(task)
+        }
+        var keptDecisions: [String] = []
+        for decision in decisions
+        where !keptDecisions.contains(where: { sameAction($0, decision) })
+            && !keptTasks.contains(where: { sameAction($0.text, decision) })
+        {
+            keptDecisions.append(decision)
+        }
+        return (keptDecisions, keptTasks)
+    }
 
     // MARK: Names from direct address
 
@@ -350,11 +451,11 @@ actor MeetingSummarizer {
         РІШЕННЯ:
         - рішення (або нічого, якщо рішень немає)
         ЗАДАЧІ:
-        - що зробити — хто (або нічого, якщо задач немає)
+        - що зробити — виконавець: Я, мітка співрозмовника, ім’я або Невідомо (кожна задача один раз; або нічого)
         """
 
     /// Reads the plain-text form of the summary (the guardrail fallback).
-    static func parseText(_ reply: String, userSpoke: Bool) -> Result? {
+    static func parseText(_ reply: String, others: Set<String> = [], userSpoke: Bool) -> Result? {
         enum Section { case none, decisions, tasks }
         var section = Section.none
         var title = "", tldr = ""
@@ -386,11 +487,11 @@ actor MeetingSummarizer {
                 switch section {
                 case .decisions: decisions.append(item)
                 case .tasks:
-                    let parts = item.components(separatedBy: " — ")
-                    var owner = parts.count > 1 ? clean(parts.last!) : ""
-                    if owner == MeetingAssembler.me && !userSpoke { owner = "" }
+                    var parts = item.components(separatedBy: " — ")
+                    if parts.count == 1 { parts = item.components(separatedBy: " - ") }
+                    let owner = parts.count > 1 ? normalizedOwner(parts.last!, others: others, userSpoke: userSpoke) : nil
                     let text = clean(parts.count > 1 ? parts.dropLast().joined(separator: " — ") : item)
-                    if !text.isEmpty { tasks.append(MeetingTask(text: text, owner: owner.isEmpty ? nil : owner)) }
+                    if !text.isEmpty { tasks.append(MeetingTask(text: text, owner: owner)) }
                 case .none: break
                 }
             } else if section == .none, !line.isEmpty, !tldr.isEmpty, title.isEmpty == false, upper.hasPrefix("КОРОТКО") == false {
@@ -399,8 +500,10 @@ actor MeetingSummarizer {
             }
         }
         guard !title.isEmpty || !tldr.isEmpty else { return nil }
+        let (decisionsKept, tasksKept) = deduplicated(decisions: decisions, tasks: tasks)
         return Result(
-            title: title, tldr: tldr, decisions: Array(decisions.prefix(5)), tasks: Array(tasks.prefix(6)), names: [:])
+            title: title, tldr: tldr, decisions: Array(decisionsKept.prefix(5)), tasks: Array(tasksKept.prefix(8)),
+            names: [:])
     }
 
     private static func chunks(of lines: [String]) -> [String] {

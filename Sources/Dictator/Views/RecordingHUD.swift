@@ -238,6 +238,8 @@ final class IslandController {
 struct IslandView: View {
     @EnvironmentObject var state: AppState
     @EnvironmentObject var model: IslandModel
+    /// The glow follows the voice: the island alone re-renders with each level tick.
+    @ObservedObject private var meters = AppState.shared.meters
 
     private let side: CGFloat = 86
     private static let pauseColor = Color(hex: 0xFFCF6B)
@@ -390,9 +392,11 @@ struct IslandView: View {
                 EmptyView()
             case .meeting:
                 HStack(spacing: 6) {
-                    Text(state.meetingPhase == .processing ? tr("обробка", "processing") : Format.clock(state.meetingElapsed))
-                        .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(state.meetingPaused ? Self.pauseColor : .white)
+                    MetersReader { meters in
+                        Text(state.meetingPhase == .processing ? tr("обробка", "processing") : Format.clock(meters.meetingElapsed))
+                            .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(state.meetingPaused ? Self.pauseColor : .white)
+                    }
                     if state.meetingPhase == .recording {
                         IslandStopButton(color: HUDStyle.meeting, help: tr("Зупинити мітинг", "Stop meeting")) { state.toggleMeeting() }
                     }
@@ -406,9 +410,11 @@ struct IslandView: View {
                     Text(tr("мікрофон…", "mic…")).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.secondary)
                 } else {
                     HStack(spacing: 6) {
-                        Text(Format.clock(state.elapsed))
-                            .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                            .foregroundStyle(state.dictationPaused ? Self.pauseColor : .white)
+                        MetersReader { meters in
+                            Text(Format.clock(meters.elapsed))
+                                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(state.dictationPaused ? Self.pauseColor : .white)
+                        }
                         IslandStopButton(color: accent, help: tr("Зупинити запис", "Stop recording")) { state.hudStopTapped() }
                     }
                 }
@@ -484,8 +490,10 @@ struct MeetingIslandPanel: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 14) {
-                IslandMeter(label: tr("Я", "Me"), level: state.meetingMicMuted ? 0 : state.meetingLevels.mic, color: Theme.coralLight)
-                IslandMeter(label: tr("Співрозмовники", "Others"), level: state.meetingLevels.system, color: HUDStyle.meeting)
+                MetersReader { meters in
+                    IslandMeter(label: tr("Я", "Me"), level: state.meetingMicMuted ? 0 : meters.meetingLevels.mic, color: Theme.coralLight)
+                    IslandMeter(label: tr("Співрозмовники", "Others"), level: meters.meetingLevels.system, color: HUDStyle.meeting)
+                }
                 Spacer()
                 Text(state.meetingPaused ? tr("на паузі", "paused") : tr("наживо · ~12 с затримки", "live · ~12 s delay"))
                     .font(.system(size: 11))

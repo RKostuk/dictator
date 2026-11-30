@@ -275,9 +275,14 @@ final class MeetingRecorder {
         return systemNote
     }
 
-    /// Stops recording and closes both files.
-    func stop() -> Tracks? {
-        control.sync { stopTracks() }
+    /// Stops recording and closes both files off the calling thread: tearing down the
+    /// audio devices can block for seconds. `completion` runs on the main queue. A start
+    /// asked for afterwards runs after this stop (same serial queue).
+    func stop(completion: @escaping (Tracks?) -> Void) {
+        control.async { [self] in
+            let tracks = stopTracks()
+            DispatchQueue.main.async { completion(tracks) }
+        }
     }
 
     @discardableResult

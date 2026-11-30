@@ -333,6 +333,8 @@ struct SettingsRow<Accessory: View>: View {
     var tint: Color = Color(hex: 0x252C3A)
     var divider = false
     @ViewBuilder var accessory: () -> Accessory
+    /// The settings window reads a size larger than onboarding's.
+    @Environment(\.settingsTextSize) private var titleSize
 
     var body: some View {
         HStack(spacing: 12) {
@@ -345,7 +347,7 @@ struct SettingsRow<Accessory: View>: View {
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
             Text(title)
-                .font(.system(size: 14))
+                .font(.system(size: titleSize))
                 .foregroundStyle(Theme.text)
             Spacer(minLength: 8)
             accessory()
@@ -797,5 +799,29 @@ struct FailedRecordingView: View {
             .disabled(retrying)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - Live meters
+
+/// Re-renders only its content when a meter or clock ticks, so the views around it
+/// (history, settings, the menu) are left alone.
+struct MetersReader<Content: View>: View {
+    @ObservedObject private var meters = AppState.shared.meters
+    @ViewBuilder var content: (LiveMeters) -> Content
+
+    var body: some View { content(meters) }
+}
+
+// MARK: - Settings text size
+
+private struct SettingsTextSizeKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 14
+}
+
+extension EnvironmentValues {
+    var settingsTextSize: CGFloat {
+        get { self[SettingsTextSizeKey.self] }
+        set { self[SettingsTextSizeKey.self] = newValue }
     }
 }

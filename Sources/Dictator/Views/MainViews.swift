@@ -27,93 +27,80 @@ struct MainView: View {
     @EnvironmentObject var state: AppState
 
     var body: some View {
-        HStack(spacing: 10) {
-            SidebarView()
-                .frame(width: 210)
+        VStack(spacing: 0) {
+            TopBar()
             Group {
                 switch state.section {
                 case .record: RecordView()
                 case .history: HistoryView()
-                case .settings: SettingsView()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(10)
+        .padding([.horizontal, .bottom], 10)
     }
 }
 
-// MARK: - Sidebar
+// MARK: - Top bar
 
-struct SidebarView: View {
+/// Record and History in the middle of the title bar, settings at the right: the
+/// window's own controls, without a sidebar taking a fifth of the width.
+struct TopBar: View {
     @EnvironmentObject var state: AppState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            // Room for the window's own traffic lights.
-            Color.clear.frame(height: 34)
-            ForEach(SidebarItem.allCases, id: \.self) { item in
-                let active = state.section == item
-                Button {
-                    state.section = item
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: item.symbol)
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(active ? Theme.coralText : Theme.secondary)
-                            .frame(width: 20)
-                        Text(item.title)
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(active ? Theme.text : Theme.tertiary)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 10)
-                    .frame(height: 34)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(active ? Color.white.opacity(0.1) : .clear))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            Spacer()
-            VStack(alignment: .leading, spacing: 8) {
-                Text(tr("Гарячі клавіші", "Shortcuts")).sectionLabel()
-                HStack {
-                    Text(tr("Диктування", "Dictation")).font(.system(size: 13)).foregroundStyle(Theme.tertiary).lineLimit(1)
-                    Spacer(minLength: 6)
-                    ShortcutView(shortcut: state.shortcut(.dictation))
-                }
-                HStack {
-                    Text(tr("Історія", "History")).font(.system(size: 13)).foregroundStyle(Theme.tertiary).lineLimit(1)
-                    Spacer(minLength: 6)
-                    ShortcutView(shortcut: state.shortcut(.history))
-                }
-                HStack {
-                    Text(tr("Останнє", "Last")).font(.system(size: 13)).foregroundStyle(Theme.tertiary).lineLimit(1)
-                    Spacer(minLength: 6)
-                    ShortcutView(shortcut: state.shortcut(.pasteLast))
-                }
-                HStack {
-                    Text(tr("Мітинг", "Meeting")).font(.system(size: 13)).foregroundStyle(Theme.tertiary).lineLimit(1)
-                    Spacer(minLength: 6)
-                    ShortcutView(shortcut: state.shortcut(.meeting))
-                }
+        ZStack {
+            SegmentedView(
+                options: SidebarItem.allCases.map { ($0, $0.title, $0.symbol) },
+                selection: $state.section)
+                .frame(width: 250)
+            HStack(spacing: 8) {
+                Spacer()
                 if !state.accessibilityGranted {
-                    Button(tr("Увімкнути в інших програмах", "Enable in other apps")) { state.requestAccessibility() }
+                    Button(tr("Дозволити вставку", "Allow pasting")) { state.requestAccessibility() }
                         .buttonStyle(.plain)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.coralText)
-                        .padding(.top, 2)
+                        .help(tr("Без цього дозволу текст лише копіюється", "Without it, text is only copied"))
                 }
+                Button { state.openSettings() } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.secondary)
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(",", modifiers: .command)
+                .help(tr("Налаштування (⌘,)", "Settings (⌘,)"))
+                .accessibilityLabel(tr("Налаштування", "Settings"))
             }
-            .padding(.horizontal, 10)
-            .padding(.bottom, 4)
         }
-        .padding(.horizontal, 10)
-        .padding(.bottom, 12)
-        .frame(maxHeight: .infinity)
-        .glass(20, fill: 0.035, shadow: false)
+        // Room for the traffic lights on the left; the bar is the title bar.
+        .padding(.leading, 78)
+        .padding(.trailing, 4)
+        // Tabs up beside the traffic lights, with air between them and the content below.
+        .padding(.top, 3)
+        .frame(height: 54, alignment: .top)
+    }
+}
+
+/// The settings window: the same backdrop as the main one.
+struct SettingsWindowView: View {
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            AmbientBackground(recording: false)
+            SettingsView()
+                .environment(\.settingsTextSize, 15)
+            if let toast = state.toast {
+                ToastView(text: toast).padding(.top, 16)
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: state.toast)
+        .foregroundStyle(Theme.text)
+        .id(state.uiLanguage)
     }
 }
 
@@ -125,7 +112,6 @@ struct RecordView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(tr("Новий запис", "New recording")).font(.system(size: 15, weight: .semibold))
                 Spacer()
                 Button {
                     if !state.phase.isLive { state.mode = state.mode == .tap ? .hold : .tap }
@@ -148,18 +134,23 @@ struct RecordView: View {
 
             stage
                 .frame(maxWidth: 760)
-                .frame(height: 290)
+                // Shrinks with a small window instead of pushing the button off the bottom.
+                .frame(minHeight: 140, maxHeight: 290)
                 .padding(.horizontal, 24)
 
-            WaveformView(levels: state.levels, active: state.phase.isLive)
-                .frame(width: 280)
+            MetersReader { meters in
+                WaveformView(levels: meters.levels, active: state.phase.isLive)
+                    .frame(width: 280)
+            }
 
-            RecordButtonView(
-                phase: state.phase,
-                levels: state.levels,
-                onDown: { state.buttonDown() },
-                onUp: { state.buttonUp() })
-                .padding(.vertical, -40)
+            MetersReader { meters in
+                RecordButtonView(
+                    phase: state.phase,
+                    levels: meters.levels,
+                    onDown: { state.buttonDown() },
+                    onUp: { state.buttonUp() })
+            }
+            .padding(.vertical, -40)
 
             hint
                 .frame(minHeight: 28)
@@ -172,7 +163,7 @@ struct RecordView: View {
     @ViewBuilder private var stage: some View {
         if state.phase.isLive {
             VStack(spacing: 14) {
-                RecordingClockPill(elapsed: state.elapsed)
+                MetersReader { RecordingClockPill(elapsed: $0.elapsed) }
 
                 Group {
                     if state.liveText.isEmpty {
@@ -192,7 +183,7 @@ struct RecordView: View {
                 // end, which froze the newest words out of view.
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
-                .frame(height: 230, alignment: .bottom)
+                .frame(minHeight: 100, maxHeight: 230, alignment: .bottom)
                 .clipped()
                 // A thin fade so a line leaving the top is not sliced in half.
                 .mask(
@@ -248,7 +239,7 @@ struct StatsStrip: View {
             cell(saved, tr("не друкували", "not typed"), accent: true)
         }
         .padding(.top, 6)
-        .help(tr("Рахуються диктування за останні 7 днів. Час — скільки б ви друкували ці слова (~40 слів за хвилину) мінус час, коли говорили.", "Counts dictations from the last 7 days. Time is how long typing these words would take (~40 words a minute) minus the time spent speaking."))
+        .help(tr("Рахуються диктування з понеділка цього тижня. Час — скільки б ви друкували ці слова (~40 слів за хвилину) мінус час, коли говорили.", "Counts dictations since Monday this week. Time is how long typing these words would take (~40 words a minute) minus the time spent speaking."))
     }
 
     private var saved: String {
@@ -353,7 +344,7 @@ struct HistoryView: View {
         } else {
             HStack(spacing: 0) {
                 list
-                    .frame(width: 300)
+                    .frame(width: 280)
                 Rectangle().fill(Color.white.opacity(0.07)).frame(width: 1)
                 Group {
                     if let item = selected {
@@ -560,15 +551,10 @@ struct HistoryDetailView: View {
             .scrollIndicators(.never)
             .scrollEdgeFade()
             HStack(spacing: 8) {
-                Button { state.pasteFromMenu(item) } label: {
-                    HStack(spacing: 6) { Text(tr("Вставити", "Paste")); KeyHint("↩") }
-                }
-                .chipButton(active: true)
                 Button { state.copy(item) } label: {
                     HStack(spacing: 6) { Text(tr("Скопіювати", "Copy")); KeyHint("⌘C") }
                 }
-                .chipButton()
-                ShareLink(item: item.text) { Text(tr("Поділитися", "Share")) }.chipButton()
+                .chipButton(active: true)
                 Spacer()
                 Button { state.deleteTranscript(item) } label: {
                     Image(systemName: "trash").font(.system(size: 12))
@@ -618,13 +604,37 @@ struct MeetingDetailView: View {
                 }
                 .chipButton(active: current == .conversation)
                 Spacer()
+                if !item.isFailed {
+                    let busy = state.summarizing.contains(item.id)
+                    Button {
+                        tab = .summary
+                        state.summarize(item, userAsked: true)
+                    } label: {
+                        HStack(spacing: 6) {
+                            if busy {
+                                ProgressView().controlSize(.mini)
+                            } else {
+                                Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 11, weight: .semibold))
+                            }
+                            Text(hasSummary ? tr("Перегенерувати", "Regenerate") : tr("Підсумувати", "Summarize"))
+                        }
+                    }
+                    .chipButton(active: true)
+                    .disabled(busy)
+                    .help(tr("Написати підсумок заново", "Write the summary again"))
+                }
                 Button {
-                    Paster.copy(item.markdown)
-                    state.showToast(tr("Мітинг скопійовано як Markdown", "Meeting copied as Markdown"))
+                    if current == .summary {
+                        Paster.copy(item.summaryMarkdown)
+                        state.showToast(tr("Підсумок скопійовано як Markdown", "Summary copied as Markdown"))
+                    } else {
+                        Paster.copy(item.conversationMarkdown)
+                        state.showToast(tr("Розмову скопійовано як Markdown", "Conversation copied as Markdown"))
+                    }
                 } label: {
                     HStack(spacing: 6) { Text("Markdown"); KeyHint("⌘C") }
                 }
-                .chipButton()
+                .chipButton(active: true)
                 Button { state.deleteTranscript(item) } label: {
                     Image(systemName: "trash").font(.system(size: 12))
                 }
@@ -687,7 +697,7 @@ struct MeetingSummaryView: View {
                     Text(item.summaryStale == true ? tr("Додано коментарі після підсумку", "Comments added after the summary") : tr("Можна отримати повніший підсумок", "A fuller summary is available"))
                         .font(.system(size: 13))
                     Spacer()
-                    Button(tr("Оновити підсумок", "Update summary")) { state.summarize(item) }.chipButton(active: true)
+                    Button(tr("Оновити підсумок", "Update summary")) { state.summarize(item, userAsked: true) }.chipButton(active: true)
                 }
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(lilac.opacity(0.07)))
@@ -1055,7 +1065,9 @@ extension View {
     /// Scrolling text fades out at the top and bottom edges instead of being cut by a
     /// hard line, the same in every list and pane.
     func scrollEdgeFade(_ edge: CGFloat = 14) -> some View {
-        self.mask(
+        // The first and last lines start outside the fade, not half-hidden under it.
+        self.contentMargins(.vertical, edge, for: .scrollContent)
+            .mask(
             VStack(spacing: 0) {
                 LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: edge)
                 Color.black

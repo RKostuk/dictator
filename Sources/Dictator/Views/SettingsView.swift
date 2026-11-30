@@ -5,19 +5,18 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(tr("Налаштування", "Settings")).font(.system(size: 15, weight: .semibold))
-                Spacer()
-            }
-            .padding(.leading, 12)
-            .frame(height: 52)
+            // The window's title, in the title bar beside the traffic lights.
+            Text(tr("Налаштування", "Settings"))
+                .font(.system(size: 14, weight: .semibold))
+                .frame(maxWidth: .infinity)
+                .frame(height: 40)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     group(tr("Запис", "Recording")) {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
-                                Text(tr("Режим запису", "Recording mode")).font(.system(size: 14))
+                                Text(tr("Режим запису", "Recording mode")).font(.system(size: 15))
                                 Spacer()
                                 ModeSwitchView(mode: $state.mode).frame(width: 300)
                             }
@@ -49,7 +48,7 @@ struct SettingsView: View {
 
                     group(tr("Після диктування", "After dictation")) {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text(tr("Що робити з текстом", "What to do with the text")).font(.system(size: 14))
+                            Text(tr("Що робити з текстом", "What to do with the text")).font(.system(size: 15))
                             SegmentedView(
                                 options: AfterAction.allCases.map { (value: $0, title: $0.title, symbol: String?.none) },
                                 selection: $state.afterAction)
@@ -142,7 +141,7 @@ struct SettingsView: View {
                                 Spacer()
                                 Button(tr("Видалити модель з диска", "Remove the model from disk")) { state.deleteModel() }
                                     .buttonStyle(.plain)
-                                    .font(.system(size: 12))
+                                    .font(.system(size: 13))
                                     .foregroundStyle(Theme.secondary)
                             }
                             .padding(.horizontal, 14)
@@ -151,8 +150,7 @@ struct SettingsView: View {
                     }
                 }
                 .frame(maxWidth: 660)
-                .padding(.horizontal, 24)
-                .padding(.top, 8)
+                .padding(.horizontal, 16)
                 .padding(.bottom, 32)
                 .frame(maxWidth: .infinity)
             }
@@ -167,7 +165,7 @@ struct SettingsView: View {
 
     private func caption(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 12))
+            .font(.system(size: 13))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -247,7 +245,7 @@ struct AgentAccessView: View {
                     : tr("Увімкніть, щоб агент (Claude Code, Codex…) сам переглядав ваші диктування й мітинги.",
                          "Turn on to let an agent (Claude Code, Codex…) look through your dictations and meetings.")
             )
-            .font(.system(size: 12))
+            .font(.system(size: 13))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 14)
@@ -261,7 +259,7 @@ struct AgentAccessView: View {
                 } label: {
                     HStack(spacing: 8) {
                         Text(tr("Як підключити агента", "How to connect an agent"))
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Theme.tertiary)
                         Spacer()
                         Image(systemName: "chevron.right")
@@ -282,7 +280,7 @@ struct AgentAccessView: View {
                             selection: $client)
                         configBox
                         Text(client.hint)
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundStyle(Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

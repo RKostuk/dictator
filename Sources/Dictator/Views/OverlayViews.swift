@@ -112,7 +112,7 @@ struct MenuBarMenuView: View {
                         Circle().fill(Theme.coralLight).frame(width: 7, height: 7)
                             .shadow(color: Theme.coral, radius: 4)
                     }
-                    Text(status).font(.system(size: 12).monospacedDigit()).foregroundStyle(Theme.secondary)
+                    MetersReader { _ in Text(status) }.font(.system(size: 12).monospacedDigit()).foregroundStyle(Theme.secondary)
                 }
             }
             .padding(.horizontal, 10)
@@ -167,8 +167,8 @@ struct MenuBarMenuView: View {
                     }
                     .frame(width: 28, height: 28)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(meetingTitle).font(.system(size: 14, weight: .semibold))
-                        Text(meetingSubtitle)
+                        MetersReader { _ in Text(meetingTitle) }.font(.system(size: 14, weight: .semibold))
+                        MetersReader { _ in Text(meetingSubtitle) }
                             .font(.system(size: 11).monospacedDigit())
                             .foregroundStyle(recording ? HUDStyle.meeting : Theme.secondary)
                     }
@@ -187,7 +187,6 @@ struct MenuBarMenuView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(state.meetingPhase == .processing)
             .padding(.top, 6)
 
             separator
@@ -229,8 +228,7 @@ struct MenuBarMenuView: View {
                 openMain()
             }
             menuItem(tr("Налаштування…", "Settings…"), key: "⌘,") {
-                state.section = .settings
-                openMain()
+                state.openSettings()
             }
             menuItem(tr("Вийти зі Слова", "Quit Слово"), key: "⌘Q") {
                 NSApp.terminate(nil)
@@ -266,7 +264,7 @@ struct MenuBarMenuView: View {
         switch state.meetingPhase {
         case .idle: return tr("Мікрофон і звук дзвінка", "Microphone and call audio")
         case .recording: return tr("● Іде запис · \(Format.clock(state.meetingElapsed))", "● Recording · \(Format.clock(state.meetingElapsed))")
-        case .processing: return tr("Розпізнаю розмову", "Transcribing the call")
+        case .processing: return tr("Попередній ще обробляється — можна почати новий", "Previous one still processing — you can start another")
         }
     }
 
@@ -274,7 +272,7 @@ struct MenuBarMenuView: View {
         switch state.meetingPhase {
         case .idle: return tr("Записати мітинг", "Record meeting")
         case .recording: return tr("Зупинити мітинг · \(Format.clock(state.meetingElapsed))", "Stop meeting · \(Format.clock(state.meetingElapsed))")
-        case .processing: return tr("Мітинг обробляється…", "Processing meeting…")
+        case .processing: return tr("Записати мітинг", "Record meeting")
         }
     }
 

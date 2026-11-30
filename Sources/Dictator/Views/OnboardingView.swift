@@ -39,7 +39,7 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(spacing: 0) {
-            RecordButtonView(phase: .idle, levels: state.levels, size: 120)
+            MetersReader { RecordButtonView(phase: .idle, levels: $0.levels, size: 120) }
                 .allowsHitTesting(false)
                 .frame(height: 220)
             Text("Слово")

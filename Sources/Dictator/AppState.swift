@@ -3,6 +3,15 @@ import AppKit
 import FluidAudio
 import SwiftUI
 
+/// Values that change many times a second. Only the views that show them watch this.
+@MainActor
+final class LiveMeters: ObservableObject {
+    @Published var levels: [Float] = Array(repeating: 0, count: 36)
+    @Published var elapsed: TimeInterval = 0
+    @Published var meetingElapsed: TimeInterval = 0
+    @Published var meetingLevels: (mic: Double, system: Double) = (0, 0)
+}
+
 /// The single source of truth: settings, recording, model status and history.
 @MainActor
 final class AppState: ObservableObject {
@@ -13,8 +22,17 @@ final class AppState: ObservableObject {
     @Published var phase: RecordingPhase = .idle
     @Published var liveText = ""
     @Published var lastTranscript: Transcript?
-    @Published var levels: [Float] = Array(repeating: 0, count: 36)
-    @Published var elapsed: TimeInterval = 0
+    /// Meters and clocks live in `meters`: they tick many times a second, and publishing
+    /// them here re-rendered every view that watches AppState — history, settings, the menu.
+    let meters = LiveMeters()
+    var levels: [Float] {
+        get { meters.levels }
+        set { meters.levels = newValue }
+    }
+    var elapsed: TimeInterval {
+        get { meters.elapsed }
+        set { if Int(newValue) != Int(meters.elapsed) || newValue == 0 { meters.elapsed = newValue } }
+    }
     /// The microphone is actually delivering audio. Waking a device can take seconds;
     /// until then the UI says it is connecting, so nobody talks into the void.
     @Published var micReady = false
@@ -23,7 +41,10 @@ final class AppState: ObservableObject {
 
     // MARK: Meeting
     @Published var meetingPhase: MeetingPhase = .idle
-    @Published var meetingElapsed: TimeInterval = 0
+    var meetingElapsed: TimeInterval {
+        get { meters.meetingElapsed }
+        set { meters.meetingElapsed = newValue }
+    }
     @Published var meetingPaused = false
     @Published var meetingMicMuted = false
     /// What has been said so far, transcribed in the background every few seconds.
@@ -31,7 +52,10 @@ final class AppState: ObservableObject {
     @Published var meetingMarks: [TimeInterval] = []
     @Published var meetingNotes: [MeetingNote] = []
     /// Loudness of each side for the island's meters.
-    @Published var meetingLevels: (mic: Double, system: Double) = (0, 0)
+    var meetingLevels: (mic: Double, system: Double) {
+        get { meters.meetingLevels }
+        set { meters.meetingLevels = newValue }
+    }
     /// The island opened into its panel.
     @Published var islandExpanded = false
     @Published var dictationPaused = false
@@ -376,8 +400,7 @@ final class AppState: ObservableObject {
             break
         case .notDownloaded, .failed:
             showToast(tr("Спершу завантажте модель Parakeet", "Download the Parakeet model first"))
-            section = .settings
-            openMainWindow()
+            openSettings()
             return
         }
 
@@ -620,17 +643,17 @@ final class AppState: ObservableObject {
         switch meetingPhase {
         case .idle: startMeeting()
         case .recording: stopMeeting()
-        case .processing: NSSound.beep()
+        // The previous meeting is still being transcribed: that runs on its own, a new one can start.
+        case .processing: startMeeting()
         }
     }
 
     func startMeeting() {
-        guard meetingPhase == .idle else { return }
+        guard meetingPhase != .recording else { return }
         switch modelStatus {
         case .notDownloaded, .failed:
             showToast(tr("Спершу завантажте модель Parakeet", "Download the Parakeet model first"))
-            section = .settings
-            openMainWindow()
+            openSettings()
             return
         default: break
         }
@@ -674,8 +697,7 @@ final class AppState: ObservableObject {
                     case .failure(let error):
                         self.meetingTimer?.invalidate()
                         self.meetingTimer = nil
-                        self.meetingPhase = .idle
-                        self.refreshMeetingIndicator()
+                        self.settleMeetingPhase()
                         self.showToast(error.localizedDescription)
                         NSSound.beep()
                     }
@@ -703,25 +725,56 @@ final class AppState: ObservableObject {
         let marks = meetingMarks
         let notes = meetingNotes
         let length = meetingElapsed
-        playSound(start: false)
-        guard let tracks = meetingRecorder.stop() else {
-            meetingPhase = .idle
-            refreshMeetingIndicator()
-            return
-        }
-        meetingPhase = .processing
-        refreshMeetingIndicator()
         let started = meetingStartedAt
-        Task {
-            defer {
-                self.meetingPhase = .idle
-                self.refreshMeetingIndicator()
+        playSound(start: false)
+        // The island is free for the next meeting at once; this one is transcribed in turn.
+        resetMeetingExtras()
+        pendingMeetings += 1
+        settleMeetingPhase()
+        // Tearing down the audio devices can block for seconds: never on the main thread.
+        meetingRecorder.stop { [weak self] tracks in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                guard var tracks else {
+                    self.pendingMeetings -= 1
+                    self.settleMeetingPhase()
+                    return
+                }
+                tracks.duration = length
+                DiagnosticLog.write("meeting queued pending=\(self.pendingMeetings)")
+                self.enqueueMeetingWork {
+                    await self.processMeeting(tracks, date: started, replacing: nil, marks: marks, notes: notes)
+                    self.pendingMeetings -= 1
+                    self.settleMeetingPhase()
+                }
             }
-            var tracks = tracks
-            tracks.duration = length
-            await processMeeting(tracks, date: started, replacing: nil, marks: marks, notes: notes)
-            self.resetMeetingExtras()
         }
+    }
+
+    /// Meetings stopped but not yet in history.
+    private var pendingMeetings = 0
+    /// Transcribing meetings one at a time: each needs the whole model, and two at once
+    /// only made every one of them slower.
+    private var meetingWork: Task<Void, Never>?
+    /// Summaries one at a time: Apple's on-device model refuses concurrent requests.
+    private var summaryWork: Task<Void, Never>?
+
+    private func enqueueMeetingWork(_ work: @escaping @MainActor () async -> Void) {
+        let previous = meetingWork
+        meetingWork = Task { @MainActor in
+            await previous?.value
+            let began = Date()
+            await work()
+            DiagnosticLog.write("meeting processed in \(Int(Date().timeIntervalSince(began)))s")
+        }
+    }
+
+    /// Recording wins; otherwise the island shows "processing" while anything is queued.
+    private func settleMeetingPhase() {
+        guard meetingPhase != .recording else { return }
+        let next: MeetingPhase = pendingMeetings > 0 ? .processing : .idle
+        if meetingPhase != next { meetingPhase = next }
+        refreshMeetingIndicator()
     }
 
     // MARK: Meeting controls (island panel)
@@ -773,7 +826,8 @@ final class AppState: ObservableObject {
         let segments = MeetingAssembler.segments(
             me: mine, them: theirs, speakers: [], systemOffset: offset,
             removeEcho: meetingRecorder.outputWasSpeakers)
-        guard !segments.isEmpty, meetingPhase == .recording else { return }
+        // The meeting may have stopped (and another begun) while this chunk was transcribed.
+        guard !segments.isEmpty, meetingPhase == .recording, !Task.isCancelled else { return }
         var live = meetingLive
         for segment in segments {
             if var last = live.last, last.speaker == segment.speaker, segment.start - last.end < 6 {
@@ -901,14 +955,21 @@ final class AppState: ObservableObject {
 
     /// Names a meeting and writes its key points on-device. Quietly does nothing when
     /// Apple's model is unavailable — the transcript is the meeting either way.
-    func summarize(_ item: Transcript) {
+    func summarize(_ item: Transcript, userAsked: Bool = false) {
         guard item.isMeeting, !item.isFailed, let segments = item.segments, !segments.isEmpty,
             !summarizing.contains(item.id)
         else { return }
-        guard case .available = MeetingSummarizer.availability else { return }
+        guard case .available = MeetingSummarizer.availability else {
+            if userAsked, case .unavailable(let reason) = MeetingSummarizer.availability { showToast(reason) }
+            return
+        }
         summarizing.insert(item.id)
-        Task {
+        let previous = summaryWork
+        summaryWork = Task {
+            await previous?.value
             defer { summarizing.remove(item.id) }
+            let began = Date()
+            defer { DiagnosticLog.write("meeting summary took \(Int(Date().timeIntervalSince(began)))s") }
             do {
                 let latest = history.first { $0.id == item.id } ?? item
                 guard let result = try await summarizer.summarize(latest.conversation, speakers: latest.speakers),
@@ -984,10 +1045,14 @@ final class AppState: ObservableObject {
 
     /// Dictation only: meetings were never going to be typed.
     var stats: Stats {
-        let calendar = Calendar.current
-        let weekAgo = calendar.date(byAdding: .day, value: -7, to: Date()) ?? Date()
+        // The week runs Monday to Sunday, whatever the system's region says, and starts
+        // again from zero on Monday at midnight.
+        var calendar = Calendar.current
+        calendar.firstWeekday = 2
+        let weekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start
+            ?? calendar.startOfDay(for: Date())
         var stats = Stats()
-        for item in history where !item.isMeeting && !item.isFailed && item.date >= weekAgo {
+        for item in history where !item.isMeeting && !item.isFailed && item.date >= weekStart {
             let words = item.wordCount
             stats.wordsWeek += words
             if calendar.isDateInToday(item.date) { stats.wordsToday += words }
@@ -1012,21 +1077,25 @@ final class AppState: ObservableObject {
         guard item.isFailed, let path = item.audioFile, !retrying.contains(item.id) else { return }
         let url = RecordingVault.url(forRelative: path)
         retrying.insert(item.id)
-        Task {
-            defer { retrying.remove(item.id) }
-            if item.isMeeting {
-                guard let mic = MeetingRecorder.trackURL(in: url, named: "microphone") else {
-                    showToast(AppError.missingAudio.localizedDescription)
-                    return
-                }
-                let tracks = MeetingRecorder.Tracks(
-                    directory: url, microphone: mic, system: MeetingRecorder.trackURL(in: url, named: "system"),
-                    duration: item.duration, systemOffset: MeetingRecorder.savedOffset(in: url),
-                    outputWasSpeakers: MeetingRecorder.savedSpeakers(in: url))
-                await processMeeting(
-                    tracks, date: item.date, replacing: item.id, marks: item.marks ?? [], notes: item.notes ?? [])
+        if item.isMeeting {
+            guard let mic = MeetingRecorder.trackURL(in: url, named: "microphone") else {
+                retrying.remove(item.id)
+                showToast(AppError.missingAudio.localizedDescription)
                 return
             }
+            let tracks = MeetingRecorder.Tracks(
+                directory: url, microphone: mic, system: MeetingRecorder.trackURL(in: url, named: "system"),
+                duration: item.duration, systemOffset: MeetingRecorder.savedOffset(in: url),
+                outputWasSpeakers: MeetingRecorder.savedSpeakers(in: url))
+            enqueueMeetingWork {
+                await self.processMeeting(
+                    tracks, date: item.date, replacing: item.id, marks: item.marks ?? [], notes: item.notes ?? [])
+                self.retrying.remove(item.id)
+            }
+            return
+        }
+        Task {
+            defer { retrying.remove(item.id) }
             do {
                 let samples = try RecordingVault.load(url)
                 let text = try await transcribeDictation(samples)
@@ -1143,6 +1212,18 @@ final class AppState: ObservableObject {
     /// SwiftUI's `openWindow`, captured by the always-present menu-bar label, so the
     /// window can be reopened after it was closed (there is no Dock icon to click).
     var windowOpener: (() -> Void)?
+    var settingsOpener: (() -> Void)?
+
+    func openSettings() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("settings") == true }) {
+            window.makeKeyAndOrderFront(nil)
+        } else if let settingsOpener {
+            settingsOpener()
+        } else {
+            openMainWindow()
+        }
+    }
 
     func openMainWindow() {
         NSApp.activate(ignoringOtherApps: true)

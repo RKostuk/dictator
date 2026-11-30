@@ -16,11 +16,21 @@ struct DictatorApp: App {
         Window("Слово", id: "main") {
             RootView()
                 .environmentObject(state)
-                .frame(minWidth: 820, minHeight: 600)
+                .frame(minWidth: 860, minHeight: 560)
                 .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 980, height: 660)
+        .defaultSize(width: 900, height: 620)
+
+        // Settings live in their own window, as on the rest of macOS (⌘,).
+        Window(tr("Налаштування", "Settings"), id: "settings") {
+            SettingsWindowView()
+                .environmentObject(state)
+                .frame(minWidth: 560, minHeight: 480)
+                .preferredColorScheme(.dark)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 600, height: 680)
 
         MenuBarExtra(isInserted: $showInMenuBar) {
             MenuBarMenuView()
@@ -42,11 +52,22 @@ private struct MenuBarIcon: View {
             .onAppear {
                 let open = openWindow
                 state.windowOpener = { open(id: "main") }
+                state.settingsOpener = { open(id: "settings") }
             }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// macOS restores the last window frame over `defaultSize`, so a size from an earlier
+    /// layout would come back forever. Forget it once when the default changes.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        let defaults = UserDefaults.standard
+        let key = "windowSize900Applied"
+        guard !defaults.bool(forKey: key) else { return }
+        defaults.removeObject(forKey: "NSWindow Frame main")
+        defaults.set(true, forKey: key)
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             AppState.shared.start()
