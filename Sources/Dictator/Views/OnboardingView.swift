@@ -28,7 +28,8 @@ struct OnboardingView: View {
             .padding(.top, 30)
             .padding(.bottom, 26)
             .frame(width: 580)
-            .glass(28, fill: 0.08)
+            .surface(Radius.xl)
+            .shadow(color: .black.opacity(0.35), radius: 25, y: 20)
             Spacer(minLength: 24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -43,16 +44,16 @@ struct OnboardingView: View {
                 .allowsHitTesting(false)
                 .frame(height: 220)
             Text("Слово")
-                .font(.system(size: 40, weight: .bold))
+                .font(.system(size: TextSize.hero, weight: .bold))
                 .tracking(-0.8)
             Text(tr("Говоріть природно — текст з’явиться за мить.", "Speak naturally — the text appears in a moment."))
-                .font(.system(size: 16))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 8)
             HStack(alignment: .top, spacing: 12) {
-                feature(tr("Одна кнопка", "One button"), tr("Натисніть або утримуйте — і говоріть.", "Tap or hold, then speak."))
-                feature(tr("Живий текст", "Live text"), tr("Слова з’являються, поки ви говорите.", "Words appear as you speak."))
-                feature(tr("Приватно", "Private"), tr("Розпізнавання прямо на комп’ютері.", "Recognition right on your Mac."))
+                feature("waveform", Theme.secondary, tr("Живий текст", "Live text"), tr("Слова з’являються, поки ви говорите.", "Words appear as you speak."))
+                feature("person.2.fill", Theme.meeting, tr("Мітинги", "Meetings"), tr("Запис дзвінка, підсумок і задачі.", "Call recording, summary and tasks."))
+                feature("lock", Theme.secondary, tr("Приватно", "Private"), tr("Розпізнавання прямо на цьому Mac.", "Recognition right on this Mac."))
             }
             .padding(.top, 24)
         }
@@ -63,13 +64,13 @@ struct OnboardingView: View {
             Image(systemName: "mic")
                 .font(.system(size: 28, weight: .regular))
                 .frame(width: 72, height: 72)
-                .background(Circle().fill(Color.white.opacity(0.13)))
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
+                .background(Circle().fill(Theme.surface3))
+                .overlay(Circle().strokeBorder(Theme.line2, lineWidth: 1))
             Text(tr("Дозвольте Слову вас почути", "Let Слово hear you"))
-                .font(.system(size: 26, weight: .bold))
+                .font(.system(size: TextSize.title, weight: .bold))
                 .padding(.top, 16)
             Text(tr("Ми слухаємо лише тоді, коли ви натискаєте кнопку або \(state.shortcut(.dictation).label). Мову розпізнає модель Parakeet прямо на комп’ютері — нічого не надсилається.", "We only listen while you press the button or \(state.shortcut(.dictation).label). The Parakeet model recognizes speech right on your Mac — nothing is sent anywhere."))
-                .font(.system(size: 15))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 440)
@@ -81,29 +82,29 @@ struct OnboardingView: View {
                         doneMark
                     } else {
                         Button(tr("Дозволити", "Allow")) { state.requestMicrophone() }
-                            .buttonStyle(GlassButtonStyle(compact: true))
+                            .buttonStyle(SecondaryButtonStyle(compact: true))
                     }
                 }
-                SettingsRow(symbol: "keyboard", title: tr("Гарячі клавіші в інших програмах", "Shortcuts in other apps")) {
+                SettingsRow(
+                    symbol: "hand.raised", title: AppState.pastePermissionTitle,
+                    subtitle: AppState.pastePermissionSubtitle
+                ) {
                     if state.accessibilityGranted {
                         doneMark
                     } else {
                         Button(tr("Дозволити", "Allow")) { state.requestAccessibility() }
-                            .buttonStyle(GlassButtonStyle(compact: true))
+                            .buttonStyle(SecondaryButtonStyle(compact: true))
                     }
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.05)))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .surface(Radius.large)
             .padding(.top, 20)
 
             ModelCardView()
                 .padding(.top, 10)
 
             Text(tr("Змінити доступ можна будь-коли в системних параметрах.", "You can change access anytime in System Settings."))
-                .font(.system(size: 12))
+                .font(.system(size: TextSize.meta))
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 12)
         }
@@ -112,9 +113,9 @@ struct OnboardingView: View {
     private var modeStep: some View {
         VStack(spacing: 0) {
             Text(tr("Як вам зручніше записувати?", "How do you like to record?"))
-                .font(.system(size: 26, weight: .bold))
+                .font(.system(size: TextSize.title, weight: .bold))
             Text(tr("Змінити режим можна будь-коли в налаштуваннях.", "You can change the mode anytime in Settings."))
-                .font(.system(size: 14))
+                .font(.system(size: TextSize.control))
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 6)
             RecordButtonView(
@@ -125,9 +126,9 @@ struct OnboardingView: View {
             .allowsHitTesting(false)
             .frame(height: 220)
             Text(state.mode == .tap ? tr("Натиснути й говорити", "Tap and speak") : tr("Утримувати й говорити", "Hold and speak"))
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: TextSize.reading, weight: .semibold))
             Text(state.mode.caption(key: state.shortcut(.dictation).label))
-                .font(.system(size: 14))
+                .font(.system(size: TextSize.control))
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420, minHeight: 40)
@@ -140,7 +141,7 @@ struct OnboardingView: View {
                 ShortcutView(shortcut: state.shortcut(.dictation))
                 Text(tr("працює в тому самому режимі", "works the same way"))
             }
-            .font(.system(size: 13))
+            .font(.system(size: TextSize.control))
             .foregroundStyle(Theme.secondary)
             .padding(.top, 14)
         }
@@ -157,7 +158,7 @@ struct OnboardingView: View {
         case 1:
             HStack(spacing: 8) {
                 Button(tr("Не зараз", "Not now")) { step = 2 }
-                    .buttonStyle(GlassButtonStyle())
+                    .buttonStyle(SecondaryButtonStyle())
                 Button(tr("Далі", "Next")) {
                     if !state.microphoneGranted { state.requestMicrophone() }
                     if state.modelStatus == .notDownloaded { state.prepareModel() }
@@ -176,21 +177,21 @@ struct OnboardingView: View {
     private var doneMark: some View {
         Image(systemName: "checkmark")
             .font(.system(size: 13, weight: .bold))
-            .foregroundStyle(Theme.coralText)
+            .foregroundStyle(Theme.ok)
     }
 
-    private func feature(_ title: String, _ text: String) -> some View {
+    private func feature(_ symbol: String, _ tint: Color, _ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 13, weight: .semibold))
-            Text(text).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+            HStack(spacing: 6) {
+                Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint)
+                Text(title).font(.system(size: TextSize.control, weight: .semibold))
+            }
+            Text(text).font(.system(size: TextSize.meta)).foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.05)))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .surface(Radius.large)
     }
 }

@@ -36,7 +36,7 @@ final class AppState: ObservableObject {
     /// The microphone is actually delivering audio. Waking a device can take seconds;
     /// until then the UI says it is connecting, so nobody talks into the void.
     @Published var micReady = false
-    @Published var toast: String?
+    @Published var toast: Toast?
     @Published var selectedHistoryID: UUID?
 
     // MARK: Meeting
@@ -95,11 +95,6 @@ final class AppState: ObservableObject {
     /// Lets the bundled `dictator-mcp` server answer agents. It reads this same key
     /// from the app's preferences, so turning it off cuts agents off at once.
     @Published var mcpEnabled: Bool { didSet { defaults.set(mcpEnabled, forKey: Keys.mcp) } }
-
-    // Recording look: one fixed style — the island at the notch.
-    let voiceStyle: VoiceStyle = .bars
-    let voiceGlow: GlowStyle = .soft
-    let recordTint: RecordTint = .coral
 
     @Published var meetingSummaries: Bool { didSet { defaults.set(meetingSummaries, forKey: Keys.summaries) } }
     /// The system-wide keys, one per action; changed in settings.
@@ -242,6 +237,7 @@ final class AppState: ObservableObject {
         hotkeys.shortcuts = shortcuts
         hotkeys.start()
         hotkeys.startShortcutTap()
+        DiagnosticLog.write("hotkeys started axTrusted=\(Permissions.accessibilityGranted)")
 
         NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
@@ -267,8 +263,16 @@ final class AppState: ObservableObject {
 
     func refreshPermissions() {
         microphoneGranted = Permissions.microphoneGranted
+        let wasGranted = accessibilityGranted
         accessibilityGranted = Permissions.accessibilityGranted
-        if accessibilityGranted { hotkeys.startShortcutTap() }
+        guard accessibilityGranted else { return }
+        // Global key monitors added before the permission existed never receive anything:
+        // add them again now that it does.
+        if !wasGranted {
+            DiagnosticLog.write("accessibility granted: restarting hotkeys")
+            hotkeys.start()
+        }
+        hotkeys.startShortcutTap()
     }
 
     // MARK: Model
@@ -322,6 +326,10 @@ final class AppState: ObservableObject {
             refreshPermissions()
         }
     }
+
+    /// The Accessibility permission goes by one name everywhere it is asked for.
+    static var pastePermissionTitle: String { tr("Вставка в інших програмах", "Pasting in other apps") }
+    static var pastePermissionSubtitle: String { tr("Гарячі клавіші й автоматична вставка", "Shortcuts and automatic pasting") }
 
     func requestAccessibility() {
         Permissions.requestAccessibility()
@@ -399,14 +407,14 @@ final class AppState: ObservableObject {
         case .ready, .preparing, .downloading:
             break
         case .notDownloaded, .failed:
-            showToast(tr("Спершу завантажте модель Parakeet", "Download the Parakeet model first"))
+            showToast(tr("Спершу завантажте модель Parakeet", "Download the Parakeet model first"), kind: .error)
             openSettings()
             return
         }
 
         guard Permissions.microphoneGranted else {
             requestMicrophone()
-            showToast(tr("Дозвольте доступ до мікрофона", "Allow microphone access"))
+            showToast(tr("Дозвольте доступ до мікрофона", "Allow microphone access"), kind: .error)
             return
         }
 
@@ -427,7 +435,7 @@ final class AppState: ObservableObject {
                 guard let self, let error else { return }
                 guard self.phase.isLive else { return }
                 self.stopRecording(commit: false)
-                self.showToast(error.localizedDescription)
+                self.showToast(error.localizedDescription, kind: .error)
             }
         }
 
@@ -475,7 +483,7 @@ final class AppState: ObservableObject {
         if wasReady { playSound(start: false) }
 
         guard commit, samples.count >= 5_000 else {
-            if commit { showToast(wasReady ? tr("Нічого не почув", "Didn't hear anything") : tr("Мікрофон не встиг увімкнутися", "The mic didn't turn on in time")) }
+            if commit { showToast(wasReady ? tr("Нічого не почув", "Didn't hear anything") : tr("Мікрофон не встиг увімкнутися", "The mic didn't turn on in time"), kind: .error) }
             phase = .idle
             overlay.hideDictation()
             return
@@ -506,7 +514,7 @@ final class AppState: ObservableObject {
                 let text = try await transcribeDictation(samples)
                 guard !text.isEmpty else {
                     audio.map(RecordingVault.remove)
-                    showToast(tr("Нічого не почув", "Didn't hear anything"))
+                    showToast(tr("Нічого не почув", "Didn't hear anything"), kind: .error)
                     return
                 }
                 let item = Transcript(id: id, text: text, date: Date(), duration: duration)
@@ -521,7 +529,7 @@ final class AppState: ObservableObject {
             } catch {
                 DiagnosticLog.write("dictation transcription failed: \(error.localizedDescription)")
                 guard let audio else {
-                    showToast(error.localizedDescription)
+                    showToast(error.localizedDescription, kind: .error)
                     return
                 }
                 let item = Transcript(
@@ -530,7 +538,7 @@ final class AppState: ObservableObject {
                 history.insert(item, at: 0)
                 HistoryStore.save(history)
                 selectedHistoryID = item.id
-                showToast(tr("Не вдалося розпізнати — запис збережено в історії", "Couldn't transcribe — the recording is saved in history"))
+                showToast(tr("Не вдалося розпізнати — запис збережено в історії", "Couldn't transcribe — the recording is saved in history"), kind: .error)
             }
         }
     }
@@ -585,7 +593,7 @@ final class AppState: ObservableObject {
             if !Paster.deliver(item.text, action: afterAction) {
                 // Without Accessibility macOS silently drops the ⌘V we send.
                 refreshPermissions()
-                showToast(tr("Немає дозволу на вставлення · текст скопійовано", "No permission to paste · text copied"))
+                showToast(tr("Немає дозволу на вставлення · текст скопійовано", "No permission to paste · text copied"), kind: .error)
                 Permissions.requestAccessibility()
             }
         }
@@ -652,14 +660,14 @@ final class AppState: ObservableObject {
         guard meetingPhase != .recording else { return }
         switch modelStatus {
         case .notDownloaded, .failed:
-            showToast(tr("Спершу завантажте модель Parakeet", "Download the Parakeet model first"))
+            showToast(tr("Спершу завантажте модель Parakeet", "Download the Parakeet model first"), kind: .error)
             openSettings()
             return
         default: break
         }
         guard Permissions.microphoneGranted else {
             requestMicrophone()
-            showToast(tr("Дозвольте доступ до мікрофона", "Allow microphone access"))
+            showToast(tr("Дозвольте доступ до мікрофона", "Allow microphone access"), kind: .error)
             return
         }
 
@@ -692,13 +700,14 @@ final class AppState: ObservableObject {
                     switch result {
                     case .success(let note):
                         self.startMeetingExtras()
-                        if let note { self.showToast(note) }
+                        if let note { self.showToast(note, kind: .error) }
                         DiagnosticLog.write("meeting started\(note.map { " note=\($0)" } ?? "")")
                     case .failure(let error):
                         self.meetingTimer?.invalidate()
                         self.meetingTimer = nil
+                        self.meetingPhase = .idle
                         self.settleMeetingPhase()
-                        self.showToast(error.localizedDescription)
+                        self.showToast(error.localizedDescription, kind: .error)
                         NSSound.beep()
                     }
                 }
@@ -730,6 +739,8 @@ final class AppState: ObservableObject {
         // The island is free for the next meeting at once; this one is transcribed in turn.
         resetMeetingExtras()
         pendingMeetings += 1
+        // Leave `.recording` first: settling keeps a running recording as it is.
+        meetingPhase = .processing
         settleMeetingPhase()
         // Tearing down the audio devices can block for seconds: never on the main thread.
         meetingRecorder.stop { [weak self] tracks in
@@ -928,7 +939,7 @@ final class AppState: ObservableObject {
                 removeEcho: tracks.outputWasSpeakers)
             guard !segments.isEmpty else {
                 if let existing { history.removeAll { $0.id == existing } ; HistoryStore.save(history) }
-                showToast(tr("У мітингу нічого не почув", "Didn't hear anything in the meeting"))
+                showToast(tr("У мітингу нічого не почув", "Didn't hear anything in the meeting"), kind: .error)
                 RecordingVault.remove(tracks.directory)
                 return
             }
@@ -949,7 +960,7 @@ final class AppState: ObservableObject {
                 id: existing ?? UUID(), text: "", date: date, duration: tracks.duration, kind: .meeting,
                 audioFile: folder, failed: true, marks: marks.isEmpty ? nil : marks, notes: notes.isEmpty ? nil : notes)
             upsert(item)
-            showToast(tr("Мітинг не розпізнано — аудіо збережено, спробуйте ще в історії", "Meeting not transcribed — audio saved, retry from history"))
+            showToast(tr("Мітинг не розпізнано — аудіо збережено, спробуйте ще в історії", "Meeting not transcribed — audio saved, retry from history"), kind: .error)
         }
     }
 
@@ -960,7 +971,7 @@ final class AppState: ObservableObject {
             !summarizing.contains(item.id)
         else { return }
         guard case .available = MeetingSummarizer.availability else {
-            if userAsked, case .unavailable(let reason) = MeetingSummarizer.availability { showToast(reason) }
+            if userAsked, case .unavailable(let reason) = MeetingSummarizer.availability { showToast(reason, kind: .error) }
             return
         }
         summarizing.insert(item.id)
@@ -1003,7 +1014,7 @@ final class AppState: ObservableObject {
             } catch {
                 DiagnosticLog.write(
                     "meeting summary failed: \(String(describing: error).replacingOccurrences(of: "\n", with: " ").prefix(600))")
-                showToast(tr("Не вдалося підсумувати мітинг", "Couldn't summarize the meeting"))
+                showToast(tr("Не вдалося підсумувати мітинг", "Couldn't summarize the meeting"), kind: .error)
             }
         }
     }
@@ -1080,7 +1091,7 @@ final class AppState: ObservableObject {
         if item.isMeeting {
             guard let mic = MeetingRecorder.trackURL(in: url, named: "microphone") else {
                 retrying.remove(item.id)
-                showToast(AppError.missingAudio.localizedDescription)
+                showToast(AppError.missingAudio.localizedDescription, kind: .error)
                 return
             }
             let tracks = MeetingRecorder.Tracks(
@@ -1100,7 +1111,7 @@ final class AppState: ObservableObject {
                 let samples = try RecordingVault.load(url)
                 let text = try await transcribeDictation(samples)
                 guard !text.isEmpty else {
-                    showToast(tr("Нічого не почув", "Didn't hear anything"))
+                    showToast(tr("Нічого не почув", "Didn't hear anything"), kind: .error)
                     return
                 }
                 var fixed = item
@@ -1111,7 +1122,7 @@ final class AppState: ObservableObject {
                 RecordingVault.remove(url)
                 showToast(tr("Розпізнано", "Transcribed"))
             } catch {
-                showToast(error.localizedDescription)
+                showToast(error.localizedDescription, kind: .error)
             }
         }
     }
@@ -1138,6 +1149,17 @@ final class AppState: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             Paster.deliver(item.text, action: .pasteAndCopy)
         }
+    }
+
+    /// Return or «Вставити» in the history. Without the paste permission the window
+    /// stays open and the text goes to the clipboard, with a toast saying so.
+    func pasteFromHistory(_ item: Transcript) {
+        guard accessibilityGranted else {
+            Paster.copy(item.text)
+            showToast(tr("Скопійовано · ⌘V, щоб вставити", "Copied · ⌘V to paste"))
+            return
+        }
+        pasteFromMenu(item)
     }
 
     // MARK: Shortcuts
@@ -1180,7 +1202,7 @@ final class AppState: ObservableObject {
     func pasteLatest() {
         if picker.isVisible { picker.hide() }
         guard let item = history.first(where: { !$0.isMeeting && !$0.isFailed && !$0.text.isEmpty }) else {
-            showToast(tr("Ще немає що вставити", "Nothing to paste yet"))
+            showToast(tr("Ще немає що вставити", "Nothing to paste yet"), kind: .error)
             return
         }
         DiagnosticLog.write("paste latest frontmost=\(DiagnosticLog.frontmost)")
@@ -1192,15 +1214,15 @@ final class AppState: ObservableObject {
         let action: AfterAction = afterAction.pastes ? afterAction : .pasteAndCopy
         if !Paster.deliver(item.text, action: action) {
             refreshPermissions()
-            showToast(tr("Немає дозволу на вставлення · текст скопійовано", "No permission to paste · text copied"))
+            showToast(tr("Немає дозволу на вставлення · текст скопійовано", "No permission to paste · text copied"), kind: .error)
             Permissions.requestAccessibility()
         }
     }
 
     // MARK: Helpers
 
-    func showToast(_ text: String) {
-        toast = text
+    func showToast(_ text: String, kind: Toast.Kind = .success) {
+        toast = Toast(text: text, kind: kind)
         toastTask?.cancel()
         toastTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 2_400_000_000)
@@ -1214,7 +1236,26 @@ final class AppState: ObservableObject {
     var windowOpener: (() -> Void)?
     var settingsOpener: (() -> Void)?
 
+    /// Whether Settings was opened over Слово's own window. When it was not (from the
+    /// menu bar), closing Settings hands focus back to the app the person came from
+    /// instead of bringing the main window forward.
+    private var settingsOpenedFromMain = false
+    private var settingsCloseObserver: Any?
+
     func openSettings() {
+        settingsOpenedFromMain = NSApp.isActive && NSApp.keyWindow?.identifier?.rawValue == "main"
+        if settingsCloseObserver == nil {
+            settingsCloseObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.willCloseNotification, object: nil, queue: .main
+            ) { note in
+                guard let window = note.object as? NSWindow,
+                      window.identifier?.rawValue.hasPrefix("settings") == true else { return }
+                MainActor.assumeIsolated {
+                    guard !AppState.shared.settingsOpenedFromMain else { return }
+                    DispatchQueue.main.async { NSApp.hide(nil) }
+                }
+            }
+        }
         NSApp.activate(ignoringOtherApps: true)
         if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("settings") == true }) {
             window.makeKeyAndOrderFront(nil)

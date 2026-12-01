@@ -1,17 +1,6 @@
 import AppKit
 import SwiftUI
 
-// MARK: - Shared look
-
-/// The graphite family both indicators share: near-black, a hairline border, one accent.
-enum HUDStyle {
-    static let graphite = Color(hex: 0x15171D)
-    static let button = Color(hex: 0x252831)
-    static let border = Color.white.opacity(0.09)
-    static let meeting = Color(hex: 0x8DB4F2)
-    static let done = Color(hex: 0x7FD49B)
-}
-
 extension AppState {
     /// Loudness of the last few buffers, so glow and bars follow the voice without
     /// flickering on every buffer.
@@ -31,62 +20,29 @@ extension AppState {
     }
 }
 
-/// The voice, drawn one of four ways: bars, a wave, a dot or a ring.
-struct VoiceVisualizer: View {
-    var style: VoiceStyle
+/// Seven bars at the notch that follow the voice.
+struct IslandVoiceBars: View {
     var level: Double
     var active: Bool
     var color: Color
-    var height: CGFloat = 16
+    var height: CGFloat = 14
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !active)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let lv = active ? level : 0
-            switch style {
-            case .bars:
-                HStack(spacing: 2.5) {
-                    ForEach(0..<7, id: \.self) { k in
-                        let wobble = 0.55 + 0.45 * abs(sin(t * 7 + Double(k) * 1.7))
-                        let falloff = 1 - abs(Double(k) - 3) / 8
-                        let v = min(1, lv * 1.25 * wobble * falloff)
-                        Capsule()
-                            .fill(color)
-                            .frame(width: 2.5, height: 3 + (height - 3) * v)
-                    }
+            HStack(spacing: 2.5) {
+                ForEach(0..<7, id: \.self) { k in
+                    let wobble = 0.55 + 0.45 * abs(sin(t * 7 + Double(k) * 1.7))
+                    let falloff = 1 - abs(Double(k) - 3) / 8
+                    let v = min(1, lv * 1.25 * wobble * falloff)
+                    Capsule()
+                        .fill(color)
+                        .frame(width: 2.5, height: 3 + (height - 3) * v)
                 }
-                .frame(height: height)
-                .animation(.easeOut(duration: 0.12), value: lv)
-            case .wave:
-                Canvas { ctx, size in
-                    var path = Path()
-                    let mid = size.height / 2
-                    for x in stride(from: 0, through: size.width, by: 1.5) {
-                        let envelope = sin(.pi * x / size.width)
-                        let y = mid + sin(x / 5 + t * 8) * (mid - 1) * lv * envelope
-                        if x == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
-                    }
-                    ctx.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                }
-                .frame(width: 52, height: height)
-            case .dot:
-                Circle()
-                    .fill(color)
-                    .frame(width: 8, height: 8)
-                    .scaleEffect(1 + lv * 1.1)
-                    .frame(width: height, height: height)
-                    .animation(.easeOut(duration: 0.15), value: lv)
-            case .ring:
-                ZStack {
-                    Circle()
-                        .strokeBorder(color, lineWidth: 1.5)
-                        .scaleEffect(0.6 + lv * 0.8)
-                        .opacity(0.2 + lv * 0.6)
-                    Circle().fill(color).frame(width: 6, height: 6)
-                }
-                .frame(width: height, height: height)
-                .animation(.easeOut(duration: 0.15), value: lv)
             }
+            .frame(height: height)
+            .animation(.easeOut(duration: 0.12), value: lv)
         }
     }
 }
@@ -242,7 +198,6 @@ struct IslandView: View {
     @ObservedObject private var meters = AppState.shared.meters
 
     private let side: CGFloat = 86
-    private static let pauseColor = Color(hex: 0xFFCF6B)
 
     enum Mode { case hidden, dictation, meeting }
 
@@ -261,7 +216,7 @@ struct IslandView: View {
         }
     }
 
-    private var accent: Color { mode == .meeting ? HUDStyle.meeting : state.recordTint.color }
+    private var accent: Color { mode == .meeting ? Theme.meeting : Theme.coral }
 
     private var paused: Bool {
         mode == .meeting ? state.meetingPaused : (mode == .dictation && state.dictationPaused)
@@ -279,7 +234,7 @@ struct IslandView: View {
 
     private var glow: Double {
         guard mode == .dictation, state.phase.isLive, state.micReady, !paused else { return 0 }
-        return state.voiceGlow.opacity(state.voiceLevel)
+        return 0.1 + 0.4 * state.voiceLevel
     }
 
     var body: some View {
@@ -347,39 +302,35 @@ struct IslandView: View {
                 if state.meetingPhase == .processing {
                     ProgressView().controlSize(.mini)
                 } else if state.meetingPaused {
-                    Image(systemName: "pause.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(Self.pauseColor)
+                    Image(systemName: "pause.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.amber)
                 } else {
-                    Circle().fill(HUDStyle.meeting).frame(width: 7, height: 7)
+                    Circle().fill(Theme.meeting).frame(width: 7, height: 7)
                 }
                 Text(state.meetingPaused ? tr("Пауза", "Paused") : tr("Мітинг", "Meeting"))
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(state.meetingPaused ? Self.pauseColor : HUDStyle.meeting)
+                    .font(.system(size: TextSize.caption, weight: .semibold))
+                    .foregroundStyle(state.meetingPaused ? Theme.amber : Theme.meeting)
                 if state.meetingMicMuted {
                     Image(systemName: "mic.slash.fill")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Self.pauseColor)
+                        .foregroundStyle(Theme.amber)
                         .help(tr("Ваш мікрофон вимкнено", "Your microphone is muted"))
                 }
             }
         case .dictation:
             if state.hudDone {
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(HUDStyle.done)
+                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.ok)
             } else if state.phase == .transcribing || !state.micReady {
                 ProgressView().controlSize(.mini).tint(state.phase == .transcribing ? .white : accent)
             } else if state.dictationPaused {
                 HStack(spacing: 5) {
                     Image(systemName: "pause.fill").font(.system(size: 9, weight: .bold))
-                    Text(tr("Пауза", "Paused")).font(.system(size: 11, weight: .semibold))
+                    Text(tr("Пауза", "Paused")).font(.system(size: TextSize.caption, weight: .semibold))
                 }
-                .foregroundStyle(Self.pauseColor)
+                .foregroundStyle(Theme.amber)
             } else {
                 HStack(spacing: 6) {
-                    if state.voiceStyle == .bars || state.voiceStyle == .wave {
-                        Circle().fill(accent).frame(width: 7, height: 7)
-                    }
-                    VoiceVisualizer(
-                        style: state.voiceStyle, level: state.voiceLevel, active: state.phase.isLive,
-                        color: accent, height: 14)
+                    Circle().fill(accent).frame(width: 7, height: 7)
+                    IslandVoiceBars(level: state.voiceLevel, active: state.phase.isLive, color: accent)
                 }
             }
         }
@@ -394,26 +345,26 @@ struct IslandView: View {
                 HStack(spacing: 6) {
                     MetersReader { meters in
                         Text(state.meetingPhase == .processing ? tr("обробка", "processing") : Format.clock(meters.meetingElapsed))
-                            .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                            .foregroundStyle(state.meetingPaused ? Self.pauseColor : .white)
+                            .font(.system(size: TextSize.meta, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(state.meetingPaused ? Theme.amber : .white)
                     }
                     if state.meetingPhase == .recording {
-                        IslandStopButton(color: HUDStyle.meeting, help: tr("Зупинити мітинг", "Stop meeting")) { state.toggleMeeting() }
+                        IslandStopButton(color: Theme.meeting, help: tr("Зупинити мітинг", "Stop meeting")) { state.toggleMeeting() }
                     }
                 }
             case .dictation:
                 if state.hudDone {
-                    Text(state.doneLabel).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.tertiary)
+                    Text(state.doneLabel).font(.system(size: TextSize.caption, weight: .medium)).foregroundStyle(Theme.tertiary)
                 } else if state.phase == .transcribing {
-                    Text(tr("Розпізнаю", "Transcribing")).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.tertiary)
+                    Text(tr("Розпізнаю", "Transcribing")).font(.system(size: TextSize.caption, weight: .medium)).foregroundStyle(Theme.tertiary)
                 } else if !state.micReady {
-                    Text(tr("мікрофон…", "mic…")).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.secondary)
+                    Text(tr("мікрофон…", "mic…")).font(.system(size: TextSize.caption, weight: .medium)).foregroundStyle(Theme.secondary)
                 } else {
                     HStack(spacing: 6) {
                         MetersReader { meters in
                             Text(Format.clock(meters.elapsed))
-                                .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                                .foregroundStyle(state.dictationPaused ? Self.pauseColor : .white)
+                                .font(.system(size: TextSize.meta, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(state.dictationPaused ? Theme.amber : .white)
                         }
                         IslandStopButton(color: accent, help: tr("Зупинити запис", "Stop recording")) { state.hudStopTapped() }
                     }
@@ -432,8 +383,8 @@ struct IslandView: View {
 struct IslandActionButton: View {
     var symbol: String
     var title: String
-    var tint: Color = Color(hex: 0xD6DAE3)
-    var fill: Color = Color(hex: 0x1A1C22)
+    var tint: Color = Theme.tertiary
+    var fill: Color = Theme.surface2
     var action: () -> Void
     @State private var hovering = false
 
@@ -441,13 +392,13 @@ struct IslandActionButton: View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
-                Text(title).font(.system(size: 11, weight: .medium)).lineLimit(1)
+                Text(title).font(.system(size: TextSize.caption, weight: .medium)).lineLimit(1)
             }
             .foregroundStyle(tint)
             .frame(maxWidth: .infinity)
             .frame(height: 44)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.medium, style: .continuous)
                     .fill(fill)
                     .brightness(hovering ? 0.06 : 0))
             .contentShape(Rectangle())
@@ -465,9 +416,9 @@ struct IslandMeter: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Theme.secondary)
+            Text(label).font(.system(size: TextSize.caption)).foregroundStyle(Theme.secondary)
             ZStack(alignment: .leading) {
-                Capsule().fill(Color(hex: 0x22252C))
+                Capsule().fill(Theme.surface3)
                 Capsule().fill(color).frame(width: 46 * min(1, max(0.04, level)))
             }
             .frame(width: 46, height: 4)
@@ -481,7 +432,6 @@ struct MeetingIslandPanel: View {
     @State private var note = ""
     @State private var marked = false
     @FocusState private var noteFocused: Bool
-    private let amber = Color(hex: 0xFFCF6B)
 
     private var entries: [ConversationEntry] {
         Transcript.merge(segments: state.meetingLive, marks: state.meetingMarks, notes: state.meetingNotes)
@@ -491,13 +441,13 @@ struct MeetingIslandPanel: View {
         VStack(spacing: 10) {
             HStack(spacing: 14) {
                 MetersReader { meters in
-                    IslandMeter(label: tr("Я", "Me"), level: state.meetingMicMuted ? 0 : meters.meetingLevels.mic, color: Theme.coralLight)
-                    IslandMeter(label: tr("Співрозмовники", "Others"), level: meters.meetingLevels.system, color: HUDStyle.meeting)
+                    IslandMeter(label: tr("Я", "Me"), level: state.meetingMicMuted ? 0 : meters.meetingLevels.mic, color: Theme.coral)
+                    IslandMeter(label: tr("Співрозмовники", "Others"), level: meters.meetingLevels.system, color: Theme.meeting)
                 }
                 Spacer()
                 Text(state.meetingPaused ? tr("на паузі", "paused") : tr("наживо · ~12 с затримки", "live · ~12 s delay"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(state.meetingPaused ? amber : Theme.secondary)
+                    .font(.system(size: TextSize.caption))
+                    .foregroundStyle(state.meetingPaused ? Theme.amber : Theme.secondary)
             }
 
             ScrollViewReader { proxy in
@@ -505,7 +455,7 @@ struct MeetingIslandPanel: View {
                     VStack(alignment: .leading, spacing: 0) {
                         if entries.isEmpty {
                             Text(tr("Текст розмови з’явиться тут за кілька секунд.", "The conversation will appear here in a few seconds."))
-                                .font(.system(size: 12.5))
+                                .font(.system(size: TextSize.meta))
                                 .foregroundStyle(Theme.secondary)
                         } else {
                             ConversationView(entries: entries, compact: true)
@@ -516,7 +466,7 @@ struct MeetingIslandPanel: View {
                     .padding(12)
                 }
                 .scrollIndicators(.never)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(hex: 0x0D0F13)))
+                .background(RoundedRectangle(cornerRadius: Radius.large, style: .continuous).fill(Theme.well))
                 .onChange(of: entries.count) { _, _ in
                     withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("end", anchor: .bottom) }
                 }
@@ -527,7 +477,7 @@ struct MeetingIslandPanel: View {
                 Image(systemName: "square.and.pencil").font(.system(size: 11)).foregroundStyle(Theme.secondary)
                 TextField(tr("Пишіть нотатку — Enter, щоб додати", "Type a note — Enter to add"), text: $note)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12))
+                    .font(.system(size: TextSize.meta))
                     .focused($noteFocused)
                     .onAppear {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { noteFocused = true }
@@ -539,27 +489,27 @@ struct MeetingIslandPanel: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 32)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex: 0x16181E)))
+            .background(RoundedRectangle(cornerRadius: Radius.medium, style: .continuous).fill(Theme.field))
             .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Color(hex: 0x4B5AA8).opacity(noteFocused ? 1 : 0), lineWidth: 1))
+                RoundedRectangle(cornerRadius: Radius.medium, style: .continuous)
+                    .strokeBorder(Theme.meeting.opacity(noteFocused ? 0.7 : 0), lineWidth: 1))
 
             HStack(spacing: 6) {
                 IslandActionButton(
                     symbol: state.meetingMicMuted ? "mic.slash.fill" : "mic.fill",
                     title: state.meetingMicMuted ? tr("Мікрофон вимк.", "Mic off") : tr("Мій мікрофон", "My mic"),
-                    tint: state.meetingMicMuted ? amber : Color(hex: 0xD6DAE3),
-                    fill: state.meetingMicMuted ? Color(hex: 0x3A2E16) : Color(hex: 0x1A1C22)
+                    tint: state.meetingMicMuted ? Theme.amber : Theme.tertiary,
+                    fill: state.meetingMicMuted ? Theme.amber.opacity(0.16) : Theme.surface2
                 ) { state.toggleMeetingMute() }
                 IslandActionButton(
                     symbol: state.meetingPaused ? "play.fill" : "pause.fill",
                     title: state.meetingPaused ? tr("Продовжити", "Resume") : tr("Пауза", "Pause"),
-                    tint: state.meetingPaused ? amber : Color(hex: 0xD6DAE3),
-                    fill: state.meetingPaused ? Color(hex: 0x3A2E16) : Color(hex: 0x1A1C22)
+                    tint: state.meetingPaused ? Theme.amber : Theme.tertiary,
+                    fill: state.meetingPaused ? Theme.amber.opacity(0.16) : Theme.surface2
                 ) { state.toggleMeetingPause() }
                 IslandActionButton(
                     symbol: marked ? "star.fill" : "star", title: tr("Позначити", "Mark"),
-                    tint: marked ? amber : Color(hex: 0xD6DAE3)
+                    tint: marked ? Theme.amber : Theme.tertiary
                 ) {
                     state.markMeetingMoment()
                     marked = true
@@ -569,8 +519,8 @@ struct MeetingIslandPanel: View {
                     }
                 }
                 IslandActionButton(
-                    symbol: "stop.fill", title: tr("Зупинити", "Stop"), tint: Color(hex: 0x9FB9EF),
-                    fill: HUDStyle.meeting.opacity(0.16)
+                    symbol: "stop.fill", title: tr("Зупинити", "Stop"), tint: Theme.meeting,
+                    fill: Theme.meeting.opacity(0.16)
                 ) { state.toggleMeeting() }
             }
         }
@@ -579,7 +529,6 @@ struct MeetingIslandPanel: View {
 
 struct DictationIslandPanel: View {
     @EnvironmentObject var state: AppState
-    private let amber = Color(hex: 0xFFCF6B)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -588,10 +537,10 @@ struct DictationIslandPanel: View {
                     VStack(alignment: .leading, spacing: 0) {
                         if state.liveText.isEmpty {
                             Text(state.dictationPaused ? tr("На паузі", "Paused") : tr("Слухаю…", "Listening…"))
-                                .font(.system(size: 14))
+                                .font(.system(size: TextSize.body))
                                 .foregroundStyle(Theme.secondary)
                         } else {
-                            LiveWordsText(text: state.liveText, size: 14, weight: .regular, lineHeight: 21, dim: 0.45)
+                            LiveWordsText(text: state.liveText, size: TextSize.body, weight: .regular, lineHeight: 21, dim: 0.45)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         Color.clear.frame(height: 1).id("end")
@@ -599,7 +548,7 @@ struct DictationIslandPanel: View {
                     .padding(12)
                 }
                 .scrollIndicators(.never)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(hex: 0x0D0F13)))
+                .background(RoundedRectangle(cornerRadius: Radius.large, style: .continuous).fill(Theme.well))
                 .onChange(of: state.liveText) { _, _ in proxy.scrollTo("end", anchor: .bottom) }
             }
 
@@ -608,12 +557,12 @@ struct DictationIslandPanel: View {
                 IslandActionButton(
                     symbol: state.dictationPaused ? "play.fill" : "pause.fill",
                     title: state.dictationPaused ? tr("Продовжити", "Resume") : tr("Пауза", "Pause"),
-                    tint: state.dictationPaused ? amber : Color(hex: 0xD6DAE3),
-                    fill: state.dictationPaused ? Color(hex: 0x3A2E16) : Color(hex: 0x1A1C22)
+                    tint: state.dictationPaused ? Theme.amber : Theme.tertiary,
+                    fill: state.dictationPaused ? Theme.amber.opacity(0.16) : Theme.surface2
                 ) { state.toggleDictationPause() }
                 IslandActionButton(
-                    symbol: "return", title: tr("Готово", "Done"), tint: state.recordTint.color,
-                    fill: state.recordTint.color.opacity(0.16)
+                    symbol: "return", title: tr("Готово", "Done"), tint: Theme.coral,
+                    fill: Theme.coral.opacity(0.16)
                 ) {
                     state.islandExpanded = false
                     state.hudStopTapped()
@@ -622,24 +571,22 @@ struct DictationIslandPanel: View {
 
             let recent = Array(state.history.filter { !$0.isFailed }.prefix(3))
             if !recent.isEmpty {
-                Text(tr("ОСТАННІ — КЛІК, ЩОБ ВСТАВИТИ", "RECENT — CLICK TO PASTE"))
-                    .font(.system(size: 10, weight: .semibold))
-                    .tracking(0.4)
-                    .foregroundStyle(Theme.secondary.opacity(0.8))
+                Text(tr("Останні · клік — вставити", "Recent · click to paste"))
+                    .sectionLabel()
                 ForEach(recent) { item in
                     Button {
                         state.islandExpanded = false
                         state.pasteFromMenu(item)
                     } label: {
                         HStack {
-                            Text(item.heading).font(.system(size: 12)).lineLimit(1).foregroundStyle(Theme.text)
+                            Text(item.heading).font(.system(size: TextSize.meta)).lineLimit(1).foregroundStyle(Theme.text)
                             Spacer()
-                            Text(Format.time(item.date)).font(.system(size: 11).monospacedDigit())
+                            Text(Format.time(item.date)).font(.system(size: TextSize.caption).monospacedDigit())
                                 .foregroundStyle(Theme.secondary)
                         }
                         .padding(.horizontal, 10)
                         .frame(height: 28)
-                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(hex: 0x121419)))
+                        .background(RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(Theme.surface1))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

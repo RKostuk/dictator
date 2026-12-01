@@ -25,7 +25,7 @@ swift build -c "$CONFIG" --product Dictator
 swift build -c "$CONFIG" --product dictator-mcp
 BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
 
-echo "→ assembling $APP…"
+echo "→ assembling ${APP}…"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Dictator" "$APP/Contents/MacOS/Dictator"

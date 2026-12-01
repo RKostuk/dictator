@@ -12,12 +12,13 @@ struct RootView: View {
                 OnboardingView()
             }
             if let toast = state.toast {
-                ToastView(text: toast)
+                ToastView(toast: toast)
                     .padding(.top, 16)
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: state.toast)
         .foregroundStyle(Theme.text)
+        .windowChrome()
         // Strings are looked up as views are built, so a language change rebuilds them.
         .id(state.uiLanguage)
     }
@@ -38,13 +39,17 @@ struct MainView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding([.horizontal, .bottom], 10)
+        // The bar sits in the title-bar row, beside the traffic lights.
+        .ignoresSafeArea(.container, edges: .top)
     }
 }
 
 // MARK: - Top bar
 
 /// Record and History in the middle of the title bar, settings at the right: the
-/// window's own controls, without a sidebar taking a fifth of the width.
+/// window's own controls, without a sidebar taking a fifth of the width. The tabs sit
+/// in the middle of the 52 pt row, the same distance from its top and bottom, level
+/// with the traffic lights.
 struct TopBar: View {
     @EnvironmentObject var state: AppState
 
@@ -57,11 +62,18 @@ struct TopBar: View {
             HStack(spacing: 8) {
                 Spacer()
                 if !state.accessibilityGranted {
-                    Button(tr("Дозволити вставку", "Allow pasting")) { state.requestAccessibility() }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.coralText)
-                        .help(tr("Без цього дозволу текст лише копіюється", "Without it, text is only copied"))
+                    Button { state.requestAccessibility() } label: {
+                        Label(tr("Дозволити вставку", "Allow pasting"), systemImage: "hand.raised")
+                            .font(.system(size: TextSize.meta, weight: .semibold))
+                            .foregroundStyle(Theme.amber)
+                            .padding(.horizontal, 10)
+                            .frame(height: 26)
+                            .background(Capsule().fill(Theme.amber.opacity(0.1)))
+                            .overlay(Capsule().strokeBorder(Theme.amber.opacity(0.22), lineWidth: 1))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .help(tr("Без цього дозволу текст лише копіюється", "Without it, text is only copied"))
                 }
                 Button { state.openSettings() } label: {
                     Image(systemName: "gearshape")
@@ -76,12 +88,10 @@ struct TopBar: View {
                 .accessibilityLabel(tr("Налаштування", "Settings"))
             }
         }
-        // Room for the traffic lights on the left; the bar is the title bar.
+        // Room for the traffic lights on the left.
         .padding(.leading, 78)
         .padding(.trailing, 4)
-        // Tabs up beside the traffic lights, with air between them and the content below.
-        .padding(.top, 3)
-        .frame(height: 54, alignment: .top)
+        .frame(height: WindowChrome.barHeight)
     }
 }
 
@@ -93,13 +103,14 @@ struct SettingsWindowView: View {
         ZStack(alignment: .top) {
             AmbientBackground(recording: false)
             SettingsView()
-                .environment(\.settingsTextSize, 15)
+                .environment(\.settingsTextSize, TextSize.body)
             if let toast = state.toast {
-                ToastView(text: toast).padding(.top, 16)
+                ToastView(toast: toast).padding(.top, 16)
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: state.toast)
         .foregroundStyle(Theme.text)
+        .windowChrome()
         .id(state.uiLanguage)
     }
 }
@@ -111,21 +122,6 @@ struct RecordView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Spacer()
-                Button {
-                    if !state.phase.isLive { state.mode = state.mode == .tap ? .hold : .tap }
-                } label: {
-                    Label(state.mode.title, systemImage: state.mode.symbol)
-                        .font(.system(size: 13, weight: .semibold))
-                }
-                .buttonStyle(GlassButtonStyle(compact: true))
-                .help(tr("Режим запису", "Recording mode"))
-            }
-            .padding(.leading, 12)
-            .padding(.trailing, 6)
-            .frame(height: 52)
-
             StatsStrip(stats: state.stats)
                 .opacity(state.phase == .idle && state.stats.wordsWeek > 0 ? 1 : 0)
                 .animation(.easeOut(duration: 0.3), value: state.phase)
@@ -156,7 +152,20 @@ struct RecordView: View {
                 .frame(minHeight: 28)
                 .padding(.top, 4)
 
-            Spacer(minLength: 24)
+            Spacer(minLength: 8)
+
+            HStack {
+                // The mode cannot change mid-recording.
+                ModeSwitchView(mode: $state.mode, compact: true)
+                    .frame(width: 230)
+                    .disabled(state.phase != .idle)
+                    .opacity(state.phase == .idle ? 1 : 0.45)
+                    .help(tr("Режим запису", "Recording mode"))
+                Spacer()
+                RecordMeetingButton()
+            }
+            .padding(.horizontal, 6)
+            .frame(height: 44)
         }
     }
 
@@ -168,12 +177,12 @@ struct RecordView: View {
                 Group {
                     if state.liveText.isEmpty {
                         Text(state.micReady ? tr("Слухаю…", "Listening…") : tr("Вмикаю мікрофон…", "Turning on the mic…"))
-                            .font(.system(size: 30, weight: .semibold))
+                            .font(.system(size: TextSize.live, weight: .semibold))
                             .tracking(-0.4)
                             .foregroundStyle(Theme.secondary)
                     } else {
                         LiveWordsText(
-                            text: state.liveText, size: 30, weight: .semibold,
+                            text: state.liveText, size: TextSize.live, weight: .semibold,
                             lineHeight: 40, tracking: -0.4, dim: 0.4)
                     }
                 }
@@ -194,18 +203,18 @@ struct RecordView: View {
         } else if state.phase == .transcribing {
             VStack(spacing: 12) {
                 ProgressView().controlSize(.regular)
-                Text(tr("Розпізнаю…", "Transcribing…")).font(.system(size: 15)).foregroundStyle(Theme.secondary)
+                Text(tr("Розпізнаю…", "Transcribing…")).font(.system(size: TextSize.body)).foregroundStyle(Theme.secondary)
             }
         } else if let last = state.lastTranscript {
-            TranscriptCardView(transcript: last, onCopy: { state.copy(last) }, onShare: nil)
+            TranscriptCardView(transcript: last, onCopy: { state.copy(last) })
                 .frame(maxWidth: 680)
         } else {
             VStack(spacing: 10) {
                 Text(state.hintTitle)
-                    .font(.system(size: 34, weight: .semibold))
+                    .font(.system(size: TextSize.live, weight: .semibold))
                     .tracking(-0.5)
                 Text(tr("Текст з’являтиметься тут, поки ви говорите.", "Text will appear here as you speak."))
-                    .font(.system(size: 15))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Theme.secondary)
             }
         }
@@ -213,16 +222,62 @@ struct RecordView: View {
 
     @ViewBuilder private var hint: some View {
         if state.phase.isLive {
-            Text(state.stopHint).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+            Text(state.stopHint).font(.system(size: TextSize.control)).foregroundStyle(Theme.secondary)
         } else {
             HStack(spacing: 8) {
                 Text(tr("Або", "Or"))
                 ShortcutView(shortcut: state.shortcut(.dictation))
                 Text(tr("у будь-якій програмі", "in any app"))
             }
-            .font(.system(size: 13))
+            .font(.system(size: TextSize.control))
             .foregroundStyle(Theme.secondary)
         }
+    }
+}
+
+/// Starts or stops a meeting from the main window, with its shortcut beside it. While
+/// one runs it shows the time; while the last one is still being transcribed a new one
+/// can start, as from the menu.
+struct RecordMeetingButton: View {
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        let recording = state.meetingPhase == .recording
+        Button { state.toggleMeeting() } label: {
+            HStack(spacing: 8) {
+                Group {
+                    if state.meetingPhase == .processing {
+                        ProgressView().controlSize(.mini)
+                    } else {
+                        Image(systemName: recording ? "stop.fill" : "person.2.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                }
+                .foregroundStyle(Theme.meeting)
+                .frame(width: 16)
+                if recording {
+                    MetersReader { meters in
+                        Text(tr("Зупинити мітинг · \(Format.clock(meters.meetingElapsed))", "Stop meeting · \(Format.clock(meters.meetingElapsed))"))
+                            .monospacedDigit()
+                    }
+                } else {
+                    Text(tr("Записати мітинг", "Record meeting"))
+                }
+                ShortcutView(shortcut: state.shortcut(.meeting))
+            }
+            .font(.system(size: TextSize.control, weight: .semibold))
+            .foregroundStyle(Theme.text)
+            .padding(.leading, 12)
+            .padding(.trailing, 5)
+            .frame(height: 34)
+            .background(Capsule().fill(Theme.meeting.opacity(recording ? 0.2 : 0.1)))
+            .overlay(Capsule().strokeBorder(Theme.meeting.opacity(recording ? 0.45 : 0.25), lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(state.meetingPhase == .processing
+            ? tr("Попередній мітинг ще обробляється — можна почати новий", "The previous meeting is still processing — you can start another")
+            : tr("Мікрофон і звук дзвінка", "Microphone and call audio"))
     }
 }
 
@@ -252,16 +307,16 @@ struct StatsStrip: View {
     }
 
     private var divider: some View {
-        Rectangle().fill(Color.white.opacity(0.1)).frame(width: 1, height: 28)
+        Rectangle().fill(Theme.line2).frame(width: 1, height: 28)
     }
 
     private func cell(_ value: String, _ label: String, accent: Bool = false) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(size: 20, weight: .semibold).monospacedDigit())
+                .font(.system(size: TextSize.reading, weight: .semibold).monospacedDigit())
                 .foregroundStyle(accent ? Theme.coralText : Theme.text)
             Text(label)
-                .font(.system(size: 11))
+                .font(.system(size: TextSize.caption))
                 .foregroundStyle(Theme.secondary)
         }
     }
@@ -331,13 +386,13 @@ struct HistoryView: View {
         if state.history.isEmpty {
             VStack(spacing: 10) {
                 Image(systemName: "waveform").font(.system(size: 28)).foregroundStyle(Theme.secondary)
-                Text(tr("Тут з’являтимуться ваші записи", "Your recordings will show up here")).font(.system(size: 17, weight: .semibold))
+                Text(tr("Тут з’являтимуться ваші записи", "Your recordings will show up here")).font(.system(size: TextSize.reading, weight: .semibold))
                 HStack(spacing: 6) {
                     Text(tr("Натисніть", "Press"))
                     ShortcutView(shortcut: state.shortcut(.dictation))
                     Text(tr("і говоріть у будь-якій програмі", "and speak in any app"))
                 }
-                .font(.system(size: 13))
+                .font(.system(size: TextSize.control))
                 .foregroundStyle(Theme.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -345,23 +400,22 @@ struct HistoryView: View {
             HStack(spacing: 0) {
                 list
                     .frame(width: 280)
-                Rectangle().fill(Color.white.opacity(0.07)).frame(width: 1)
+                Rectangle().fill(Theme.line).frame(width: 1)
                 Group {
                     if let item = selected {
                         HistoryDetailView(item: item)
                             .id(item.id)
                     } else {
                         Text(tr("Нічого не знайдено", "Nothing found"))
-                            .font(.system(size: 14))
+                            .font(.system(size: TextSize.control))
                             .foregroundStyle(Theme.secondary)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(hex: 0x0F1116, opacity: 0.55)))
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.large, style: .continuous))
+            .surface(Radius.large)
             .background {
                 // ⌘F jumps to search from anywhere in the history.
                 Button("") { searchFocused = true }
@@ -377,7 +431,7 @@ struct HistoryView: View {
                 Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.secondary)
                 TextField(tr("Пошук", "Search"), text: $query)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 13))
+                    .font(.system(size: TextSize.control))
                     .focused($searchFocused)
                     .onSubmit { listFocused = true }
                 if !query.isEmpty {
@@ -389,7 +443,7 @@ struct HistoryView: View {
             }
             .padding(.horizontal, 11)
             .frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: Radius.medium, style: .continuous).fill(Theme.surface2))
 
             HStack(spacing: 6) {
                 ForEach(HistoryFilter.allCases, id: \.self) { option in
@@ -430,7 +484,7 @@ struct HistoryView: View {
                 .onKeyPress(.downArrow) { move(1, proxy) }
                 .onKeyPress(.return) {
                     guard let item = selected, !item.isFailed else { return .ignored }
-                    state.pasteFromMenu(item)
+                    state.pasteFromHistory(item)
                     return .handled
                 }
                 .onCopyCommand {
@@ -456,7 +510,7 @@ struct HistoryView: View {
     }
 }
 
-/// One line of the history list: time and length above, the text (or meeting title) below.
+/// One line of the history list: the text (or meeting title) above, time and length below.
 struct HistoryListRow: View {
     @EnvironmentObject var state: AppState
     var item: Transcript
@@ -465,18 +519,27 @@ struct HistoryListRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    if item.isMeeting { MeetingBadge() }
-                    Text("\(Format.time(item.date)) · \(item.isMeeting ? Format.length(item.duration) : Format.clock(item.duration))")
-                        .font(.system(size: 11, weight: .medium).monospacedDigit())
-                        .foregroundStyle(item.isFailed ? Theme.coralText : Theme.secondary.opacity(0.8))
+            if item.isMeeting {
+                marker("person.2.fill", Theme.meeting)
+                    .help(tr("Мітинг", "Meeting"))
+            } else if item.isFailed {
+                marker("exclamationmark.triangle.fill", Theme.coral)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Group {
+                    if item.isFailed {
+                        Text(item.preview) + Text(" · ") + Text(tr("Повторити", "Retry")).foregroundColor(Theme.coralText).fontWeight(.semibold)
+                    } else {
+                        Text(item.heading)
+                    }
                 }
-                Text(item.isFailed ? tr("\(item.preview) · Повторити", "\(item.preview) · Retry") : item.heading)
-                    .font(.system(size: 13))
-                    .foregroundStyle(item.isFailed ? Theme.coralText : Theme.text)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                .font(.system(size: TextSize.control, weight: .medium))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                Text("\(Format.time(item.date)) · \(item.isMeeting ? Format.length(item.duration) : Format.clock(item.duration))")
+                    .font(.system(size: TextSize.caption, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Theme.secondary.opacity(0.8))
             }
             Spacer(minLength: 4)
             if hovering && !item.isFailed {
@@ -485,19 +548,27 @@ struct HistoryListRow: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                         .frame(width: 24, height: 24)
-                        .background(Circle().fill(Color.white.opacity(0.08)))
+                        .background(Circle().fill(Theme.surface2))
                 }
                 .buttonStyle(.plain)
                 .help(tr("Скопіювати", "Copy"))
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.vertical, 7)
         .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(selected ? Color.white.opacity(0.09) : (hovering ? Color.white.opacity(0.04) : .clear)))
+            RoundedRectangle(cornerRadius: Radius.medium, style: .continuous)
+                .fill(selected ? Theme.surface3 : (hovering ? Theme.surface1 : .clear)))
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
+    }
+
+    private func marker(_ symbol: String, _ color: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 8, weight: .bold))
+            .foregroundStyle(color)
+            .frame(width: 16, height: 16)
+            .background(Circle().fill(color.opacity(0.16)))
     }
 }
 
@@ -533,7 +604,7 @@ struct HistoryDetailView: View {
 
     private var meta: some View {
         Text("\(Format.day(item.date)), \(Format.time(item.date)) · \(Format.clock(item.duration))\(item.isFailed ? "" : " · \(Format.words(item.wordCount))")")
-            .font(.system(size: 12).monospacedDigit())
+            .font(.system(size: TextSize.meta).monospacedDigit())
             .foregroundStyle(Theme.secondary)
     }
 
@@ -542,8 +613,8 @@ struct HistoryDetailView: View {
             meta
             ScrollView {
                 Text(item.text)
-                    .font(.system(size: 17))
-                    .lineSpacing(9)
+                    .font(.system(size: TextSize.reading))
+                    .lineSpacing(8)
                     .textSelection(.enabled)
                     .frame(maxWidth: 580, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -551,6 +622,14 @@ struct HistoryDetailView: View {
             .scrollIndicators(.never)
             .scrollEdgeFade()
             HStack(spacing: 8) {
+                // Pasting needs the Accessibility permission; without it Copy is the action.
+                if state.accessibilityGranted {
+                    Button { state.pasteFromHistory(item) } label: {
+                        HStack(spacing: 6) { Text(tr("Вставити", "Paste")); KeyHint("↩", onPearl: true) }
+                    }
+                    .chipButton(primary: true)
+                    .help(tr("Вставити в програму, з якої ви прийшли", "Paste into the app you came from"))
+                }
                 Button { state.copy(item) } label: {
                     HStack(spacing: 6) { Text(tr("Скопіювати", "Copy")); KeyHint("⌘C") }
                 }
@@ -584,45 +663,28 @@ struct MeetingDetailView: View {
         VStack(alignment: .leading, spacing: 0) {
             MeetingBadge()
             Text(item.title ?? tr("Мітинг \(Format.time(item.date))", "Meeting \(Format.time(item.date))"))
-                .font(.system(size: 24, weight: .semibold))
+                .font(.system(size: TextSize.title, weight: .semibold))
                 .tracking(-0.3)
                 .padding(.top, 10)
                 .textSelection(.enabled)
             Text("\(Format.day(item.date)), \(Format.time(item.date)) · \(Format.length(item.duration)) · \(item.speakers.map(Format.speaker).joined(separator: ", "))")
-                .font(.system(size: 12).monospacedDigit())
+                .font(.system(size: TextSize.meta).monospacedDigit())
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 6)
 
             HStack(spacing: 6) {
-                Button { tab = .summary } label: { Text(tr("Підсумок", "Summary")) }.chipButton(active: current == .summary)
-                Button { tab = .conversation } label: {
-                    HStack(spacing: 5) {
-                        Text(tr("Розмова", "Conversation"))
-                        let extras = (item.marks?.count ?? 0) + (item.notes?.count ?? 0)
-                        if extras > 0 { Text("\(extras)").foregroundStyle(Color(hex: 0xFFCF6B)) }
-                    }
-                }
-                .chipButton(active: current == .conversation)
+                // Tabs are a segmented control so they do not read as more action buttons.
+                SegmentedView(
+                    options: [
+                        SegmentOption(value: Tab.summary, title: tr("Підсумок", "Summary")),
+                        SegmentOption(
+                            value: Tab.conversation, title: tr("Розмова", "Conversation"),
+                            count: (item.marks?.count ?? 0) + (item.notes?.count ?? 0)),
+                    ],
+                    selection: Binding(get: { current }, set: { tab = $0 }),
+                    compact: true)
+                    .fixedSize()
                 Spacer()
-                if !item.isFailed {
-                    let busy = state.summarizing.contains(item.id)
-                    Button {
-                        tab = .summary
-                        state.summarize(item, userAsked: true)
-                    } label: {
-                        HStack(spacing: 6) {
-                            if busy {
-                                ProgressView().controlSize(.mini)
-                            } else {
-                                Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 11, weight: .semibold))
-                            }
-                            Text(hasSummary ? tr("Перегенерувати", "Regenerate") : tr("Підсумувати", "Summarize"))
-                        }
-                    }
-                    .chipButton(active: true)
-                    .disabled(busy)
-                    .help(tr("Написати підсумок заново", "Write the summary again"))
-                }
                 Button {
                     if current == .summary {
                         Paster.copy(item.summaryMarkdown)
@@ -680,34 +742,32 @@ struct MeetingSummaryView: View {
     @EnvironmentObject var state: AppState
     var item: Transcript
     var open: (Int) -> Void
-    private let amber = Color(hex: 0xFFCF6B)
-    private let lilac = Color(hex: 0xC9D3FF)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if state.summarizing.contains(item.id) {
                 HStack(spacing: 10) {
                     ProgressView().controlSize(.small)
-                    Text(tr("Пишу підсумок…", "Writing summary…")).font(.system(size: 14)).foregroundStyle(Theme.secondary)
+                    Text(tr("Пишу підсумок…", "Writing summary…")).font(.system(size: TextSize.control)).foregroundStyle(Theme.secondary)
                 }
                 .padding(.bottom, 16)
             } else if item.summaryStale == true || (item.tldr == nil && item.summary != nil) {
                 HStack(spacing: 10) {
-                    Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(lilac)
+                    Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(Theme.lilac)
                     Text(item.summaryStale == true ? tr("Додано коментарі після підсумку", "Comments added after the summary") : tr("Можна отримати повніший підсумок", "A fuller summary is available"))
-                        .font(.system(size: 13))
+                        .font(.system(size: TextSize.control))
                     Spacer()
                     Button(tr("Оновити підсумок", "Update summary")) { state.summarize(item, userAsked: true) }.chipButton(active: true)
                 }
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(lilac.opacity(0.07)))
+                .background(RoundedRectangle(cornerRadius: Radius.medium, style: .continuous).fill(Theme.lilac.opacity(0.07)))
                 .padding(.bottom, 16)
             }
 
             if let tldr = item.tldr {
                 section(tr("Коротко", "In short"))
                 Text(tldr)
-                    .font(.system(size: 15))
+                    .font(.system(size: TextSize.body))
                     .lineSpacing(5)
                     .textSelection(.enabled)
             } else if let points = item.summary, !points.isEmpty {
@@ -730,19 +790,19 @@ struct MeetingSummaryView: View {
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
                                 Image(systemName: task.done ? "checkmark.square.fill" : "square")
                                     .font(.system(size: 13))
-                                    .foregroundStyle(task.done ? HUDStyle.done : Theme.secondary)
+                                    .foregroundStyle(task.done ? Theme.ok : Theme.secondary)
                                 Text(task.text)
-                                    .font(.system(size: 14))
+                                    .font(.system(size: TextSize.body))
                                     .strikethrough(task.done, color: Theme.secondary)
                                     .foregroundStyle(task.done ? Theme.secondary : Theme.text)
                                     .multilineTextAlignment(.leading)
                                 if let owner = task.owner {
                                     Text(Format.speaker(owner))
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundStyle(HUDStyle.meeting)
+                                        .font(.system(size: TextSize.caption, weight: .medium))
+                                        .foregroundStyle(Theme.meeting)
                                         .padding(.horizontal, 8)
                                         .frame(height: 18)
-                                        .background(Capsule().fill(HUDStyle.meeting.opacity(0.13)))
+                                        .background(Capsule().fill(Theme.meeting.opacity(0.13)))
                                 }
                             }
                             .contentShape(Rectangle())
@@ -758,7 +818,7 @@ struct MeetingSummaryView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(marks.enumerated()), id: \.offset) { _, time in
                         card(
-                            color: amber, header: "★ \(Format.clock(time))", body: nil,
+                            color: Theme.amber, header: "★ \(Format.clock(time))", body: nil,
                             quote: quote(at: time), segment: item.segmentIndex(at: time))
                     }
                 }
@@ -770,7 +830,7 @@ struct MeetingSummaryView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(notes.enumerated()), id: \.offset) { _, note in
                         card(
-                            color: lilac,
+                            color: Theme.lilac,
                             header: "✎ \(Format.clock(note.time)) · \(note.afterCall == true ? tr("додано після", "added after") : tr("під час дзвінка", "during the call"))",
                             body: note.text, quote: quote(at: note.time), segment: item.segmentIndex(at: note.time))
                     }
@@ -781,14 +841,14 @@ struct MeetingSummaryView: View {
                 HStack(spacing: 8) {
                     Text(tr("Створено на цьому Mac моделлю Apple", "Made on this Mac by Apple's model") + (marks.isEmpty && notes.isEmpty ? "" : tr(" · ★ і коментарі враховано", " · ★ and comments included")))
                     if !state.summarizing.contains(item.id) {
-                        Button(tr("Оновити", "Update")) { state.summarize(item) }
+                        Button(tr("Оновити", "Update")) { state.summarize(item, userAsked: true) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.secondary)
                             .underline()
                             .help(tr("Написати підсумок заново", "Write the summary again"))
                     }
                 }
-                .font(.system(size: 11))
+                .font(.system(size: TextSize.caption))
                 .foregroundStyle(Theme.secondary.opacity(0.7))
                 .padding(.top, 18)
             }
@@ -800,15 +860,15 @@ struct MeetingSummaryView: View {
         case .available:
             VStack(alignment: .leading, spacing: 12) {
                 Text(tr("Назва, коротко, рішення і задачі — за кілька секунд, прямо на цьому Mac.", "Title, summary, decisions and tasks in a few seconds, right on this Mac."))
-                    .font(.system(size: 14))
+                    .font(.system(size: TextSize.control))
                     .foregroundStyle(Theme.secondary)
-                Button { state.summarize(item) } label: {
+                Button { state.summarize(item, userAsked: true) } label: {
                     Label(tr("Створити підсумок", "Create summary"), systemImage: "sparkles")
                 }
                 .chipButton(active: true)
             }
         case .unavailable(let reason):
-            Text(reason).font(.system(size: 14)).foregroundStyle(Theme.secondary)
+            Text(reason).font(.system(size: TextSize.control)).foregroundStyle(Theme.secondary)
         }
     }
 
@@ -822,7 +882,7 @@ struct MeetingSummaryView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Circle().fill(Theme.secondary.opacity(0.7)).frame(width: 5, height: 5)
                         .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 4 }
-                    Text(text).font(.system(size: 14)).foregroundStyle(Theme.tertiary).textSelection(.enabled)
+                    Text(text).font(.system(size: TextSize.body)).foregroundStyle(Theme.tertiary).textSelection(.enabled)
                 }
             }
         }
@@ -836,12 +896,12 @@ struct MeetingSummaryView: View {
 
     private func card(color: Color, header: String, body: String?, quote: String?, segment: Int?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(header).font(.system(size: 11, weight: .semibold)).foregroundStyle(color)
-            if let body { Text(body).font(.system(size: 13.5)).foregroundStyle(Theme.text).textSelection(.enabled) }
-            if let quote { Text(quote).font(.system(size: 12.5)).foregroundStyle(Theme.secondary) }
+            Text(header).font(.system(size: TextSize.caption, weight: .semibold)).foregroundStyle(color)
+            if let body { Text(body).font(.system(size: TextSize.control)).foregroundStyle(Theme.text).textSelection(.enabled) }
+            if let quote { Text(quote).font(.system(size: TextSize.meta)).foregroundStyle(Theme.secondary) }
             if let segment {
                 Button { open(segment) } label: {
-                    Text(tr("Відкрити в розмові →", "Open in conversation →")).font(.system(size: 11)).foregroundStyle(Theme.secondary)
+                    Text(tr("Відкрити в розмові →", "Open in conversation →")).font(.system(size: TextSize.caption)).foregroundStyle(Theme.secondary)
                 }
                 .buttonStyle(.plain)
             }
@@ -849,8 +909,8 @@ struct MeetingSummaryView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(color.opacity(0.07)))
-        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Radius.medium, style: .continuous).fill(color.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: Radius.medium, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
     }
 }
 
@@ -864,8 +924,6 @@ struct MeetingConversationView: View {
     @State private var editing: Int?
     @State private var draft = ""
     @FocusState private var draftFocused: Bool
-    private let amber = Color(hex: 0xFFCF6B)
-    private let lilac = Color(hex: 0xC9D3FF)
 
     var body: some View {
         let segments = item.segments ?? []
@@ -881,20 +939,20 @@ struct MeetingConversationView: View {
                         VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline, spacing: 16) {
                             Text(showName ? Format.speaker(segment.speaker) : "")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: TextSize.meta, weight: .semibold))
                                 .foregroundStyle(segment.speaker == MeetingAssembler.me ? Theme.coralText : Theme.secondary)
                                 .frame(width: 116, alignment: .leading)
                                 .lineLimit(1)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(segment.text)
-                                    .font(.system(size: 15))
+                                    .font(.system(size: TextSize.body))
                                     .lineSpacing(5)
                                     .foregroundStyle(Theme.text)
                                     .textSelection(.enabled)
                                 if !marks.isEmpty {
                                     Text(marks.map { "★ \(Format.clock($0))" }.joined(separator: "  "))
-                                        .font(.system(size: 11, weight: .semibold))
-                                        .foregroundStyle(amber)
+                                        .font(.system(size: TextSize.caption, weight: .semibold))
+                                        .foregroundStyle(Theme.amber)
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -905,9 +963,9 @@ struct MeetingConversationView: View {
                             } label: {
                                 Image(systemName: "plus")
                                     .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(lilac)
+                                    .foregroundStyle(Theme.lilac)
                                     .frame(width: 24, height: 24)
-                                    .background(Circle().fill(Color.white.opacity(0.08)))
+                                    .background(Circle().fill(Theme.surface2))
                             }
                             .buttonStyle(.plain)
                             .opacity(hovered == index ? 1 : 0)
@@ -916,10 +974,10 @@ struct MeetingConversationView: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
                         .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(marks.isEmpty ? (hovered == index ? Color.white.opacity(0.04) : .clear) : amber.opacity(0.06)))
+                            RoundedRectangle(cornerRadius: Radius.medium, style: .continuous)
+                                .fill(marks.isEmpty ? (hovered == index ? Theme.surface1 : .clear) : Theme.amber.opacity(0.06)))
                         .overlay(alignment: .leading) {
-                            if !marks.isEmpty { Rectangle().fill(amber).frame(width: 2).padding(.vertical, 4) }
+                            if !marks.isEmpty { Rectangle().fill(Theme.amber).frame(width: 2).padding(.vertical, 4) }
                         }
                         .onHover { inside in hovered = inside ? index : (hovered == index ? nil : hovered) }
 
@@ -929,10 +987,10 @@ struct MeetingConversationView: View {
 
                         if editing == index {
                             HStack(spacing: 8) {
-                                Image(systemName: "square.and.pencil").font(.system(size: 11)).foregroundStyle(lilac)
+                                Image(systemName: "square.and.pencil").font(.system(size: 11)).foregroundStyle(Theme.lilac)
                                 TextField(tr("Коментар — Enter, щоб зберегти, Esc — скасувати", "Comment — Enter to save, Esc to cancel"), text: $draft)
                                     .textFieldStyle(.plain)
-                                    .font(.system(size: 13))
+                                    .font(.system(size: TextSize.control))
                                     .focused($draftFocused)
                                     .onSubmit {
                                         state.addComment(to: item, at: segment.end, text: draft)
@@ -943,8 +1001,8 @@ struct MeetingConversationView: View {
                             }
                             .padding(.horizontal, 10)
                             .frame(height: 34)
-                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(hex: 0x16181E)))
-                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(lilac.opacity(0.5), lineWidth: 1))
+                            .background(RoundedRectangle(cornerRadius: Radius.medium, style: .continuous).fill(Theme.field))
+                            .overlay(RoundedRectangle(cornerRadius: Radius.medium, style: .continuous).strokeBorder(Theme.lilac.opacity(0.5), lineWidth: 1))
                             .padding(.leading, 142)
                             .padding(.trailing, 10)
                         }
@@ -975,9 +1033,9 @@ struct MeetingConversationView: View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("✎ \(Format.clock(note.time)) · \(note.afterCall == true ? tr("додано після", "added after") : tr("під час дзвінка", "during the call"))")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(lilac.opacity(0.8))
-                Text(note.text).font(.system(size: 13)).foregroundStyle(Color(hex: 0xE2E6FF)).textSelection(.enabled)
+                    .font(.system(size: TextSize.caption, weight: .semibold))
+                    .foregroundStyle(Theme.lilac.opacity(0.8))
+                Text(note.text).font(.system(size: TextSize.control)).foregroundStyle(Theme.text).textSelection(.enabled)
             }
             Spacer()
             Button { state.removeComment(from: item, note) } label: {
@@ -989,9 +1047,9 @@ struct MeetingConversationView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .background(
-            UnevenRoundedRectangle(bottomTrailingRadius: 9, topTrailingRadius: 9, style: .continuous)
-                .fill(lilac.opacity(0.08)))
-        .overlay(alignment: .leading) { Rectangle().fill(lilac).frame(width: 2) }
+            UnevenRoundedRectangle(bottomTrailingRadius: Radius.medium, topTrailingRadius: Radius.medium, style: .continuous)
+                .fill(Theme.lilac.opacity(0.08)))
+        .overlay(alignment: .leading) { Rectangle().fill(Theme.lilac).frame(width: 2) }
         .padding(.leading, 142)
         .padding(.trailing, 10)
         .padding(.bottom, 4)
@@ -1013,12 +1071,12 @@ struct ConversationView: View {
                     let showName = !isSameSpeaker(index)
                     HStack(alignment: .firstTextBaseline, spacing: compact ? 10 : 16) {
                         Text(showName ? Format.speaker(segment.speaker) : "")
-                            .font(.system(size: compact ? 11 : 12, weight: .semibold))
+                            .font(.system(size: compact ? TextSize.caption : TextSize.meta, weight: .semibold))
                             .foregroundStyle(segment.speaker == MeetingAssembler.me ? Theme.coralText : Theme.secondary)
                             .frame(width: compact ? 104 : 116, alignment: .leading)
                             .lineLimit(1)
                         Text(segment.text)
-                            .font(.system(size: compact ? 12.5 : 15))
+                            .font(.system(size: compact ? TextSize.meta : TextSize.body))
                             .lineSpacing(compact ? 2 : 5)
                             .foregroundStyle(Theme.text)
                             .textSelection(.enabled)
@@ -1026,12 +1084,12 @@ struct ConversationView: View {
                     }
                 case .mark(let time):
                     Label(tr("\(Format.clock(time)) — важливий момент", "\(Format.clock(time)) — key moment"), systemImage: "star.fill")
-                        .font(.system(size: compact ? 11.5 : 13, weight: .medium))
-                        .foregroundStyle(Color(hex: 0xFFCF6B))
+                        .font(.system(size: compact ? TextSize.caption : TextSize.control, weight: .medium))
+                        .foregroundStyle(Theme.amber)
                 case .note(let note):
                     Label("\(Format.clock(note.time)) — \(note.text)", systemImage: "square.and.pencil")
-                        .font(.system(size: compact ? 11.5 : 13))
-                        .foregroundStyle(Color(hex: 0xC9D3FF))
+                        .font(.system(size: compact ? TextSize.caption : TextSize.control))
+                        .foregroundStyle(Theme.lilac)
                         .textSelection(.enabled)
                 }
             }
@@ -1049,15 +1107,23 @@ struct ConversationView: View {
 /// A tiny key hint inside a chip: "↩", "⌘C".
 struct KeyHint: View {
     var label: String
-    init(_ label: String) { self.label = label }
+    /// Drawn on the pearl main-action chip, which is light.
+    var onPearl = false
+
+    init(_ label: String, onPearl: Bool = false) {
+        self.label = label
+        self.onPearl = onPearl
+    }
 
     var body: some View {
         Text(label)
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(Theme.secondary)
+            .font(.system(size: TextSize.caption, weight: .semibold))
+            .foregroundStyle(onPearl ? Theme.pearlText.opacity(0.7) : Theme.secondary)
             .padding(.horizontal, 5)
             .frame(height: 16)
-            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white.opacity(0.08)))
+            .background(
+                RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
+                    .fill(onPearl ? Color.black.opacity(0.08) : Theme.surface2))
     }
 }
 
@@ -1075,27 +1141,34 @@ extension View {
             })
     }
 
-    /// The quiet pill used for filters, tabs and actions.
-    func chip(active: Bool = false) -> some View {
-        self.font(.system(size: 12, weight: .medium))
-            .foregroundStyle(active ? Theme.text : Theme.secondary)
+    /// The pill used for filters and actions. `primary` is the pearl main action.
+    func chip(active: Bool = false, primary: Bool = false) -> some View {
+        self.font(.system(size: TextSize.meta, weight: primary ? .semibold : .medium))
+            .foregroundStyle(primary ? Theme.pearlText : (active ? Theme.text : Theme.secondary))
             .padding(.horizontal, 12)
             .frame(height: 28)
-            .background(Capsule().fill(Color.white.opacity(active ? 0.13 : 0.05)))
+            .background {
+                if primary {
+                    Capsule().fill(Theme.pearlGradient)
+                } else {
+                    Capsule().fill(active ? Theme.surface3 : Theme.surface1)
+                }
+            }
             .contentShape(Capsule())
     }
 
-    func chipButton(active: Bool = false) -> some View {
-        self.buttonStyle(ChipButtonStyle(active: active))
+    func chipButton(active: Bool = false, primary: Bool = false) -> some View {
+        self.buttonStyle(ChipButtonStyle(active: active, primary: primary))
     }
 }
 
 struct ChipButtonStyle: ButtonStyle {
     var active = false
+    var primary = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .chip(active: active)
+            .chip(active: active, primary: primary)
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }

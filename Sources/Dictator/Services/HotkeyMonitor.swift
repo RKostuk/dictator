@@ -153,7 +153,15 @@ final class HotkeyMonitor {
             markCombo()
             return
         }
-        let down = event.modifierFlags.rawValue & key.deviceBit != 0
+        // A release the monitor never saw (secure input, a system dialog, a sleep) leaves
+        // a key "held" forever, and every later tap then counts as part of a shortcut.
+        // The flags say what is really down: forget whatever they no longer show.
+        let flags = event.modifierFlags.rawValue
+        for (stale, _) in held where stale != key && flags & stale.deviceBit == 0 {
+            held.removeValue(forKey: stale)
+            DiagnosticLog.write("hotkey cleared stuck \(stale)")
+        }
+        let down = flags & key.deviceBit != 0
         if down && held[key] == nil {
             // Pressed while another modifier is held: part of a shortcut, for both of them.
             let together = !held.isEmpty
@@ -195,7 +203,12 @@ final class HotkeyMonitor {
             }
             return
         }
-        guard tapped else { return }
+        guard tapped else {
+            if single != nil || double != nil {
+                DiagnosticLog.write("hotkey \(key) not a tap solo=\(solo) held=\(String(format: "%.2f", heldFor))s")
+            }
+            return
+        }
         guard double != nil else {
             if let single { onAction?(single) }
             return

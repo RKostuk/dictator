@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Слово — дизайн</title>
+<style>
+/* ---------- Page (the board around the mockups) ---------- */
+:root {
+  --page: #0B0D12;
+  --page-2: #12151C;
+  --page-line: rgba(255,255,255,0.08);
+  --page-text: #E8EBF2;
+  --page-muted: #8C95A5;
+  --page-accent: #F29A8A;
+  --pin: #F2C14E;
+}
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--page); color: var(--page-text); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  line-height: 1.45;
+}
+a { color: var(--page-accent) }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #C9D3FF; background: rgba(255,255,255,0.05); padding: 1px 5px; border-radius: 5px }
+
+.board-head {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  padding: 14px 28px;
+  background: rgba(11,13,18,0.86);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--page-line);
+}
+.board-head h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.2px }
+.board-head .sub { color: var(--page-muted); font-size: 12px }
+.board-head .grow { flex: 1 }
+.ctl { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid var(--page-line) }
+.ctl button {
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--page-muted);
+  background: none; border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer;
+}
+.ctl button[aria-pressed="true"] { background: rgba(255,255,255,0.14); color: var(--page-text) }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 28px 0 }
+.toc a { font-size: 12px; color: var(--page-muted); text-decoration: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--page-line) }
+.toc a:hover { color: var(--page-text) }
+
+.intro { max-width: 980px; padding: 22px 28px 0; color: var(--page-muted) }
+.intro p { margin: 0 0 8px }
+.intro b { color: var(--page-text) }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 12px }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+
+section.screen { padding: 34px 28px 8px; border-top: 1px solid var(--page-line); margin-top: 30px }
+section.screen > h2 { margin: 0; font-size: 22px; letter-spacing: -0.3px }
+section.screen > .what { color: var(--page-muted); margin: 4px 0 18px; max-width: 900px }
+.states { display: flex; flex-direction: column; gap: 30px }
+.state h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--page-muted); text-transform: uppercase; letter-spacing: 0.5px }
+.pair { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start }
+.col { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100% }
+.col > .lab { font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase }
+.col.cur > .lab { color: var(--page-muted) }
+.col.new > .lab { color: var(--pin) }
+.scroller { max-width: calc(100% + 24px); overflow-x: auto; overflow-y: hidden; padding: 12px; margin: -12px }
+
+body.view-cur .col.new, body.view-new .col.cur { display: none }
+body.pins-off .pin { display: none }
+
+.notes { margin-top: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px }
+.note { border: 1px solid var(--page-line); background: var(--page-2); border-radius: 12px; padding: 12px 14px; font-size: 13px }
+.note .nh { display: flex; gap: 8px; align-items: baseline; font-weight: 600; color: var(--page-text) }
+.note .why { color: var(--page-muted); margin-top: 4px }
+.note .fix { margin-top: 6px }
+.note .where { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px }
+.nb { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pin); color: #1A1300; font-size: 11px; font-weight: 800 }
+.prio { margin-left: auto; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap }
+.prio.p1 { background: rgba(242,154,138,0.16); color: #F29A8A }
+.prio.p2 { background: rgba(242,193,78,0.14); color: #F2C14E }
+.prio.p3 { background: rgba(255,255,255,0.07); color: var(--page-muted) }
+
+table.todo { width: 100%; max-width: 1280px; border-collapse: collapse; font-size: 13px; margin-top: 12px }
+table.todo th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--page-muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--page-line) }
+table.todo td { vertical-align: top; padding: 10px; border-bottom: 1px solid var(--page-line) }
+table.todo td .why { color: var(--page-muted); margin-top: 3px }
+.foot { padding: 40px 28px 60px; color: var(--page-muted); font-size: 12px }
+
+.pin {
+  position: absolute; z-index: 20; top: -9px; right: -9px;
+  width: 19px; height: 19px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--pin); color: #1A1300;
+  font: 800 10.5px/1 -apple-system, system-ui, sans-serif;
+  box-shadow: 0 0 0 2px rgba(11,13,18,0.9), 0 4px 10px rgba(0,0,0,0.5);
+  cursor: help; letter-spacing: 0;
+}
+.rel { position: relative }
+.hscroll .pin { top: 50%; right: 2px; transform: translateY(-50%) }
+.stabs > .pin { top: 6px; right: 18px }
+
+/* ---------- App tokens: as the app is today (cur) and proposed (new) ---------- */
+.v-cur {
+  --ink: #151922; --text: #EEF1F7; --t2: #9AA3B2; --t3: #C3CAD6;
+  --coral: #E07360; --coralL: #F08A76; --coralT: #F29A8A; --rec: #F0806A;
+  --meet: #8DB4F2; --amber: #FFCF6B; --lilac: #C9D3FF; --ok: #7FD49B;
+  --blobA: #3B5378; --blobB: #2B4468;
+  --float: #14161C; --well: #0D0F13; --field: #16181E;
+  --s1: rgba(255,255,255,0.05); --s2: rgba(255,255,255,0.08); --s3: rgba(255,255,255,0.13);
+  --line: rgba(255,255,255,0.08); --line2: rgba(255,255,255,0.14);
+  --coralGrad: linear-gradient(#F08A76, #E0705C, #C9573F);
+  --r-chip: 999px;
+}
+.v-new {
+  --ink: #12151C; --text: #ECEFF5; --t2: #9AA3B2; --t3: #C3CAD6;
+  --coral: #E8735E; --coralL: #E8735E; --coralT: #F29A8A; --rec: #E8735E;
+  --meet: #8DB4F2; --amber: #FFCF6B; --lilac: #C9D3FF; --ok: #7FD49B;
+  --blobA: #34496B; --blobB: #34496B;
+  --float: #15181F; --well: #0E1015; --field: #191C23;
+  --s1: rgba(255,255,255,0.04); --s2: rgba(255,255,255,0.07); --s3: rgba(255,255,255,0.11);
+  --line: rgba(255,255,255,0.08); --line2: rgba(255,255,255,0.12);
+  --coralGrad: linear-gradient(#F08A76, #E0705C, #C9573F);
+  --r-chip: 999px;
+}
+
+.app { color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: 0 }
+.ic { flex: none; display: inline-block; vertical-align: middle }
+
+/* Window */
+.win {
+  position: relative; overflow: hidden; flex: none;
+  border-radius: 12px; background: var(--ink);
+  border: 1px solid rgba(255,255,255,0.13);
+  box-shadow: 0 30px 70px rgba(0,0,0,0.55), 0 0 0 0.5px rgba(0,0,0,0.8);
+}
+.amb { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.amb i { position: absolute; border-radius: 50%; filter: blur(130px); transform: translate(-50%, -50%) }
+.lights { position: absolute; z-index: 5; top: 18px; left: 18px; display: flex; gap: 8px }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #FF5F57; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.25) }
+.lights i:nth-child(2) { background: #FEBC2E } .lights i:nth-child(3) { background: #28C840 }
+.wbody { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column }
+
+/* Top bar */
+.topbar { position: relative; height: 54px; flex: none }
+.topbar .tb-center { position: absolute; top: 3px; left: calc(50% + 37px); transform: translateX(-50%) }
+.topbar .tb-right { position: absolute; top: 3px; right: 14px; height: 34px; display: flex; align-items: center; gap: 8px }
+.gear { width: 30px; height: 30px; display: grid; place-items: center; color: var(--t2) }
+.permlink { font-size: 12px; font-weight: 600; color: var(--coralT) }
+.permpill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; color: var(--amber); background: rgba(255,207,107,0.1); border: 1px solid rgba(255,207,107,0.22) }
+.permpill b { font-weight: 600; color: var(--text) }
+
+/* Segmented */
+.seg { display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(120,130,150,0.24); border: 1px solid rgba(255,255,255,0.08) }
+.seg > span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--t2); white-space: nowrap }
+.seg > span.on { background: rgba(255,255,255,0.17); color: var(--text); box-shadow: 0 2px 4px rgba(0,0,0,0.35) }
+.seg > span .cnt { color: var(--amber); font-weight: 600 }
+.v-new .seg { background: rgba(255,255,255,0.06) }
+.v-new .seg > span.on { background: rgba(255,255,255,0.14); box-shadow: 0 1px 3px rgba(0,0,0,0.3) }
+.seg.sm > span { min-height: 24px; font-size: 12px; padding: 0 10px }
+
+/* Buttons */
+.glassbtn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text); background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14) }
+.glassbtn.big { height: 40px; padding: 0 18px; font-size: 14px }
+.pearl { display: inline-flex; align-items: center; height: 40px; padding: 0 20px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #111113; background: linear-gradient(#fff, #DCE1EA); border: 1px solid rgba(255,255,255,0.55); box-shadow: 0 8px 22px rgba(0,0,0,0.45) }
+.v-new .pearl { box-shadow: 0 4px 12px rgba(0,0,0,0.35) }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--t2); background: rgba(255,255,255,0.05); white-space: nowrap }
+.chip.on { color: var(--text); background: rgba(255,255,255,0.13) }
+.chip.primary { color: #111113; background: linear-gradient(#fff, #DCE1EA); font-weight: 600 }
+.chip.primary .kh { background: rgba(0,0,0,0.08); color: #3A3F4A }
+.chip.icon { width: 28px; padding: 0; justify-content: center }
+.kh { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 600; color: var(--t2); background: rgba(255,255,255,0.08) }
+.v-new .kh { font-size: 11px; border-radius: 6px }
+.kc { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; background: linear-gradient(rgba(255,255,255,0.13), rgba(255,255,255,0.07)); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 1px 1px rgba(0,0,0,0.4) }
+.v-new .kc { border-radius: 6px }
+.sc { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap }
+.sc .plus { font-size: 11px; font-weight: 600; color: var(--t2) }
+.sc .twice { font-size: 12px; font-weight: 500; color: var(--t2) }
+.iconcircle { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: var(--text) }
+
+/* Record view */
+.rec { flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 0 }
+.rec-head { width: 100%; height: 52px; flex: none; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px 0 12px }
+.stats { display: flex; align-items: center; gap: 26px; padding-top: 6px }
+.stats .cell { text-align: center }
+.stats .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 24px }
+.stats .l { font-size: 11px; color: var(--t2) }
+.stats .dv { width: 1px; height: 28px; background: rgba(255,255,255,0.1) }
+.v-new .stats .v { font-size: 17px; line-height: 22px }
+.sp { flex: 1 }
+.stage { width: 100%; max-width: 760px; padding: 0 24px; display: flex; align-items: center; justify-content: center; flex: none }
+.tcard { width: 100%; max-width: 680px; padding: 20px 22px 16px; border-radius: 22px; position: relative;
+  background: rgba(255,255,255,0.075); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 14px 24px rgba(0,0,0,0.4) }
+.v-new .tcard { border-radius: 20px; background: var(--s1); border-color: var(--line); box-shadow: none }
+.tcard .mh { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--t2) }
+.tcard .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 8px rgba(224,115,96,0.6) }
+.tcard .tx { margin-top: 12px; font-size: 16px; line-height: 22px; color: var(--text) }
+.v-new .tcard .tx { font-size: 15px; line-height: 22px }
+.tcard .ft { margin-top: 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2) }
+.tcard .ft .grow { flex: 1 }
+.wave { height: 56px; width: 280px; display: flex; align-items: center; justify-content: center; gap: 4px; flex: none }
+.wave i { width: 3px; border-radius: 3px; background: rgba(255,255,255,0.2) }
+.rbw { width: 238px; height: 238px; margin: -40px 0; position: relative; display: grid; place-items: center; flex: none }
+.rbw .glow { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.08), transparent 60%) }
+.rb { position: relative; width: 140px; height: 140px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.26); box-shadow: 0 14px 22px rgba(0,0,0,0.35); color: var(--text) }
+.rb::before { content: ""; position: absolute; width: 80%; height: 40%; left: 10%; top: 3%; border-radius: 50%; background: linear-gradient(rgba(255,255,255,0.14), transparent) }
+.rb.live { background: var(--coralGrad); border-color: rgba(255,205,195,0.5); box-shadow: 0 14px 22px rgba(224,115,96,0.45) }
+.rb.live::before { background: linear-gradient(rgba(255,255,255,0.26), transparent) }
+.rbw.live .glow { background: radial-gradient(circle, rgba(224,115,96,0.45), transparent 60%) }
+.ring { position: absolute; width: 140px; height: 140px; border-radius: 50%; border: 2px solid rgba(240,138,118,0.6); animation: ring 2s linear infinite }
+.ring.b { animation-delay: -1s }
+@keyframes ring { from { transform: scale(1); opacity: 1 } to { transform: scale(1.65); opacity: 0 } }
+.vbars { display: flex; align-items: center; gap: 6px; height: 56px; position: relative }
+.vbars i { width: 5px; border-radius: 5px; background: #fff; animation: vb 0.9s ease-in-out infinite alternate }
+@keyframes vb { from { transform: scaleY(0.55) } to { transform: scaleY(1) } }
+.hint { min-height: 28px; margin-top: 4px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t2); flex: none }
+.clockpill { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums }
+.clockpill .d { width: 8px; height: 8px; border-radius: 50%; background: var(--coralL); box-shadow: 0 0 8px rgba(224,115,96,0.8); animation: blink 1.2s ease-in-out infinite }
+@keyframes blink { 50% { opacity: 0.25 } }
+.livetext { margin-top: 14px; font-size: 30px; line-height: 40px; font-weight: 600; letter-spacing: -0.4px; text-align: center }
+.livetext .dim { opacity: 0.4 }
+.rec-foot { width: 100%; height: 48px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px }
+.meetbtn { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text); background: rgba(141,180,242,0.1); border: 1px solid rgba(141,180,242,0.25) }
+.meetbtn .ic { color: var(--meet) }
+.meetbtn .kc { height: 22px; min-width: 22px; font-size: 11px }
+
+/* History */
+.hist { flex: 1; min-height: 0; display: flex; border-radius: 18px; overflow: hidden; background: rgba(15,17,22,0.55) }
+.v-new .hist { border-radius: 14px; background: rgba(255,255,255,0.025); border: 1px solid var(--line) }
+.hlist { width: 280px; flex: none; padding: 14px 12px 0; display: flex; flex-direction: column; gap: 10px; min-height: 0 }
+.search { height: 30px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 11px; border-radius: 9px; background: rgba(255,255,255,0.06); font-size: 13px; color: var(--t2) }
+.v-new .search { border-radius: 10px }
+.filters { display: flex; gap: 6px; flex: none }
+.hscroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; padding-bottom: 10px;
+  -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent) }
+.hscroll::-webkit-scrollbar { display: none }
+.slabel { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--t2) }
+.hscroll .slabel { padding: 12px 10px 4px }
+.hrow { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; margin-bottom: 1px }
+.hrow.sel { background: rgba(255,255,255,0.09) }
+.v-new .hrow { border-radius: 10px; padding: 7px 10px }
+.v-new .hrow.sel { background: var(--s3) }
+.hrow .meta { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: rgba(154,163,178,0.8); font-variant-numeric: tabular-nums }
+.hrow .t { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.hrow .body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px }
+.hrow.fail .meta, .hrow.fail .t { color: var(--coralT) }
+.v-new .hrow .t { font-weight: 500 }
+.v-new .hrow .body { gap: 2px }
+.v-new .hrow.fail .t { color: var(--text) }
+.v-new .hrow.fail .meta { color: rgba(154,163,178,0.8) }
+.v-new .hrow .retry { color: var(--coralT); font-weight: 600 }
+.mbadge { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--meet); background: rgba(141,180,242,0.14); border: 1px solid rgba(141,180,242,0.25) }
+.mdot { width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; color: var(--meet); background: rgba(141,180,242,0.16); flex: none }
+.vline { width: 1px; background: rgba(255,255,255,0.07); flex: none }
+.hdetail { flex: 1; min-width: 0; padding: 22px 34px 18px; display: flex; flex-direction: column; min-height: 0 }
+.hmeta { font-size: 12px; color: var(--t2); font-variant-numeric: tabular-nums }
+.dtext { margin-top: 16px; flex: 1; font-size: 17px; line-height: 29px; max-width: 580px; overflow: hidden }
+.v-new .dtext { line-height: 27px }
+.actrow { display: flex; align-items: center; gap: 8px; flex: none }
+.actrow .grow { flex: 1 }
+.mtitle { margin-top: 10px; font-size: 24px; font-weight: 600; letter-spacing: -0.3px; line-height: 30px }
+.v-new .mtitle { font-size: 22px; line-height: 28px }
+.mtabs { padding: 18px 0 16px; display: flex; align-items: center; gap: 6px; flex: none }
+.mtabs .grow { flex: 1 }
+.msum { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; max-width: 640px; padding-bottom: 12px;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent); mask-image: linear-gradient(#000 calc(100% - 14px), transparent) }
+.msum::-webkit-scrollbar { display: none }
+.msum .slabel { padding: 20px 0 8px }
+.msum .slabel:first-child { padding-top: 4px }
+.tldr { font-size: 15px; line-height: 23px }
+.bul { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: var(--t3); margin-bottom: 6px; line-height: 19px }
+.bul::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: rgba(154,163,178,0.7); transform: translateY(-2px) }
+.task { display: flex; gap: 10px; align-items: baseline; font-size: 14px; margin-bottom: 8px; line-height: 19px }
+.task .box { flex: none; width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid var(--t2); transform: translateY(1px) }
+.task.done .box { background: var(--ok); border-color: var(--ok) }
+.task.done .tt { color: var(--t2); text-decoration: line-through }
+.owner { display: inline-flex; align-items: center; height: 18px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--meet); background: rgba(141,180,242,0.13); white-space: nowrap }
+.mcard { border-radius: 11px; padding: 9px 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px }
+.v-new .mcard { border-radius: 10px }
+.mcard.amber { background: rgba(255,207,107,0.07); border: 1px solid rgba(255,207,107,0.22) }
+.mcard.lilac { background: rgba(201,211,255,0.07); border: 1px solid rgba(201,211,255,0.22) }
+.mcard .h { font-size: 11px; font-weight: 600 }
+.mcard.amber .h { color: var(--amber) } .mcard.lilac .h { color: var(--lilac) }
+.mcard .b { font-size: 13.5px }
+.v-new .mcard .b { font-size: 13px }
+.mcard .q { font-size: 12.5px; color: var(--t2) }
+.v-new .mcard .q { font-size: 12px }
+.mcard .o { font-size: 11px; color: var(--t2) }
+.made { margin-top: 18px; font-size: 11px; color: rgba(154,163,178,0.7) }
+.made u { color: var(--t2); margin-left: 8px }
+.conv { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; max-width: 700px }
+.conv::-webkit-scrollbar { display: none }
+.cline { display: flex; gap: 16px; align-items: baseline; padding: 8px 10px; border-radius: 10px; margin-bottom: 4px; position: relative }
+.cline .who { width: 116px; flex: none; font-size: 12px; font-weight: 600; color: var(--t2); white-space: nowrap; overflow: hidden }
+.cline .who.me { color: var(--coralT) }
+.cline .what { flex: 1; font-size: 15px; line-height: 20px }
+.cline .what .mk { display: block; margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--amber) }
+.cline.marked { background: rgba(255,207,107,0.06) }
+.cline.marked::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; background: var(--amber) }
+.cline.hover { background: rgba(255,255,255,0.04) }
+.cline .add { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--lilac); background: rgba(255,255,255,0.08); align-self: center }
+.ccomment { margin: 0 10px 8px 142px; padding: 7px 10px; border-radius: 0 9px 9px 0; background: rgba(201,211,255,0.08); border-left: 2px solid var(--lilac); display: flex; gap: 8px }
+.ccomment .h { font-size: 10.5px; font-weight: 600; color: rgba(201,211,255,0.8) }
+.v-new .ccomment .h { font-size: 11px }
+.ccomment .b { font-size: 13px; color: #E2E6FF }
+.ccomment .x { margin-left: auto; color: var(--t2) }
+
+/* Settings */
+.stitle { height: 40px; flex: none; display: grid; place-items: center; font-size: 14px; font-weight: 600 }
+.sscroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; padding: 14px 16px 32px;
+  -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent) }
+.sscroll::-webkit-scrollbar { display: none }
+.sgroup { margin-bottom: 14px }
+.sgroup > .slabel { padding: 0 14px 8px }
+.scard { border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.12); position: relative }
+.v-new .scard { background: var(--s1); border-color: var(--line) }
+.srow { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; font-size: 15px }
+.v-new .srow { font-size: 13px }
+.srow.div::after { content: ""; position: absolute; left: 52px; right: 0; bottom: 0; height: 1px; background: rgba(255,255,255,0.08) }
+.srow .tile { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: #252C3A; border: 1px solid rgba(255,255,255,0.1); color: var(--text) }
+.v-new .srow .tile { border-radius: 6px; background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.06) }
+.srow .ttl { flex: 1; min-width: 0 }
+.srow .ttl small { display: block; font-size: 11px; color: var(--t2) }
+.sdiv { height: 1px; margin-left: 14px; background: rgba(255,255,255,0.08) }
+.scap { font-size: 13px; color: var(--t2); line-height: 17px }
+.v-new .scap { font-size: 12px; line-height: 16px }
+.sblock { padding: 14px }
+.sblock .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px }
+.v-new .sblock .row { font-size: 13px }
+.toggle { flex: none; width: 30px; height: 18px; border-radius: 999px; background: rgba(255,255,255,0.18); position: relative }
+.toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.4) }
+.toggle.on { background: var(--coral) }
+.toggle.on::after { left: 14px }
+.popup { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 6px 0 9px; border-radius: 6px; font-size: 13px; color: var(--text); background: rgba(255,255,255,0.1); box-shadow: 0 0.5px 1px rgba(0,0,0,0.4), inset 0 0.5px 0 rgba(255,255,255,0.1); white-space: nowrap }
+.popup .chev { display: inline-flex; flex-direction: column; font-size: 7px; line-height: 6px; color: var(--t2) }
+.disclose { display: flex; align-items: center; height: 40px; padding: 0 14px; font-size: 14px; font-weight: 500; color: var(--t3) }
+.disclose .grow { flex: 1 }
+.cfg { margin: 12px 0; display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.1) }
+.cfg code { background: none; padding: 0; color: var(--text); flex: 1; line-height: 17px; word-break: break-all }
+.copybtn { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); white-space: nowrap }
+.model { position: relative; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08) }
+.model .mrow { display: flex; align-items: center; gap: 12px }
+.v-new .model { background: var(--s1); border-color: var(--line) }
+.model .chipico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: var(--t3); background: linear-gradient(#2E3646, #1A202C); border: 1px solid rgba(255,255,255,0.12); flex: none }
+.v-new .model .chipico { border-radius: 10px; background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.06) }
+.model .nm { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px }
+.model .latest { font-size: 11px; font-weight: 600; color: var(--coralT); padding: 1px 8px; border-radius: 999px; background: rgba(224,115,96,0.14); border: 1px solid rgba(224,115,96,0.25) }
+.model .st { font-size: 12px; color: var(--t2); margin-top: 2px }
+.model .grow { flex: 1; min-width: 0 }
+.readypill { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.08); white-space: nowrap }
+.readypill .ic { color: #34C759 }
+.stabs { flex: none; display: flex; justify-content: center; gap: 4px; padding: 0 16px 10px; border-bottom: 1px solid var(--line) }
+.stabs button { font: inherit; border: 0; background: none; color: var(--t2); width: 84px; padding: 6px 0 5px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; cursor: pointer }
+.stabs button.on { color: var(--text); background: rgba(255,255,255,0.08) }
+.stabs button.on .ic { color: var(--coralT) }
+.spanel { display: none } .spanel.on { display: block }
+
+/* Onboarding */
+.onb { width: 580px; padding: 30px 40px 26px; border-radius: 28px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 14px 24px rgba(0,0,0,0.4); display: flex; flex-direction: column; align-items: center; text-align: center; position: relative }
+.v-new .onb { border-radius: 20px; background: rgba(255,255,255,0.05); border-color: var(--line); box-shadow: 0 20px 50px rgba(0,0,0,0.35) }
+.onb h2 { margin: 0; font-size: 26px; font-weight: 700; line-height: 32px }
+.onb .hero { font-size: 40px; font-weight: 700; letter-spacing: -0.8px; line-height: 46px }
+.onb .lead { margin-top: 8px; font-size: 16px; color: var(--t2) }
+.onb .p { margin-top: 8px; font-size: 15px; color: var(--t2); max-width: 440px; line-height: 21px }
+.v-new .onb .lead, .v-new .onb .p { font-size: 15px }
+.feats { margin-top: 24px; display: flex; gap: 12px; width: 100%; text-align: left }
+.feat { flex: 1; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); position: relative }
+.v-new .feat { background: var(--s1); border-color: var(--line) }
+.feat b { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600 }
+.feat span { display: block; margin-top: 4px; font-size: 12px; color: var(--t2); line-height: 16px }
+.onb-foot { width: 100%; margin-top: 26px; display: flex; align-items: center; justify-content: space-between }
+.dots { display: flex; gap: 7px }
+.dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.3) }
+.dots i.on { width: 20px; background: var(--text) }
+.micbig { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.3) }
+.permcard { width: 100%; margin-top: 20px; border-radius: 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); text-align: left; position: relative }
+.v-new .permcard { border-radius: 14px; background: var(--s1); border-color: var(--line) }
+.permcard .srow { font-size: 14px }
+.v-new .permcard .srow { font-size: 13px }
+.check { color: var(--coralT) }
+.v-new .check { color: var(--ok) }
+
+/* Floating surfaces: menu, island, quick picker, toast */
+.desk { position: relative; overflow: hidden; border-radius: 12px; flex: none;
+  background: radial-gradient(120% 90% at 20% 10%, #3B4A6B 0%, transparent 60%), radial-gradient(90% 80% at 85% 90%, #5B3F5E 0%, transparent 60%), #1C2030;
+  border: 1px solid rgba(255,255,255,0.08) }
+.mbar { height: 30px; display: flex; align-items: center; gap: 18px; padding: 0 14px; font-size: 13px; color: rgba(255,255,255,0.92); background: rgba(20,22,30,0.55); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px) }
+.mbar .grow { flex: 1 }
+.mbar .sel { background: rgba(255,255,255,0.18); border-radius: 5px; padding: 1px 6px; margin: 0 -6px }
+.menu { position: absolute; width: 340px; padding: 6px; border-radius: 12px; background: var(--float); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 18px 40px rgba(0,0,0,0.5) }
+.menu .mh { display: flex; align-items: center; padding: 8px 10px; font-size: 13px; font-weight: 700 }
+.menu .mh .st { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 400; color: var(--t2); font-variant-numeric: tabular-nums }
+.menu .mh .st .d { width: 7px; height: 7px; border-radius: 50%; background: var(--coralL); box-shadow: 0 0 6px var(--coral) }
+.mbtn { position: relative; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 8px; height: 46px; border-radius: 12px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1) }
+.v-new .mbtn { border-radius: 10px; background: var(--s2) }
+.mbtn.meet { height: 50px; margin-top: 6px }
+.mbtn.meet.on { background: rgba(141,180,242,0.14); border-color: rgba(141,180,242,0.3) }
+.mbtn .c { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.14); flex: none }
+.mbtn.meet.on .c { background: rgba(141,180,242,0.9) }
+.mbtn .c .sq { width: 9px; height: 9px; border-radius: 3px; background: #fff }
+.mbtn .tt { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mbtn .tx { flex: 1; min-width: 0 }
+.mbtn .s2 { font-size: 11px; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums }
+.mbtn.meet.on .s2 { color: var(--meet) }
+.mbtn .kc { height: 22px; min-width: 22px; font-size: 11px }
+.msep { height: 1px; margin: 8px 10px; background: rgba(255,255,255,0.08) }
+.mitem { display: flex; align-items: center; height: 30px; padding: 0 10px; font-size: 13px; border-radius: 6px }
+.mitem .grow { flex: 1 }
+.mitem.hov { background: rgba(255,255,255,0.07) }
+.spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); border-top-color: #fff; animation: spin 0.9s linear infinite; flex: none }
+@keyframes spin { to { transform: rotate(360deg) } }
+
+.notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 190px; height: 32px; background: #000; border-radius: 0 0 10px 10px; z-index: 2 }
+.island { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 3; background: #000; overflow: hidden; color: #fff; display: flex; flex-direction: column }
+.island .bar { height: 32px; flex: none; display: flex; align-items: center }
+.island .bar .side { width: 86px; display: flex; align-items: center; justify-content: center; gap: 6px; flex: none }
+.island .bar .mid { flex: 1 }
+.ib { display: flex; align-items: center; gap: 2.5px; height: 14px }
+.ib i { width: 2.5px; border-radius: 2px; animation: vb 0.6s ease-in-out infinite alternate }
+.istop { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.12); flex: none }
+.istop i { width: 6px; height: 6px; border-radius: 1.5px }
+.iclock { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums }
+.ipanel { flex: 1; min-height: 0; padding: 6px 16px 14px; display: flex; flex-direction: column; gap: 10px }
+.ipanel > * { flex: none }
+.ipanel > .iwell { flex: 1; min-height: 0 }
+.iwell { border-radius: 14px; background: var(--well); padding: 12px; font-size: 14px; line-height: 21px; overflow: hidden }
+.iwell.c { font-size: 12.5px; line-height: 17px }
+.v-new .iwell.c { font-size: 12px }
+.iacts { display: flex; gap: 6px }
+.iact { flex: 1; height: 44px; border-radius: 12px; background: #1A1C22; color: #D6DAE3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500 }
+.v-new .iact { border-radius: 10px; background: rgba(255,255,255,0.07) }
+.irecent-l { font-size: 10px; font-weight: 600; letter-spacing: 0.4px; color: rgba(154,163,178,0.8) }
+.v-new .irecent-l { font-size: 11px; letter-spacing: 0.5px; color: var(--t2) }
+.irecent { display: flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 9px; background: #121419; font-size: 12px }
+.v-new .irecent { border-radius: 8px; background: rgba(255,255,255,0.04) }
+.irecent span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.irecent time { font-size: 11px; color: var(--t2); margin-left: 10px; font-variant-numeric: tabular-nums }
+.imeters { display: flex; align-items: center; gap: 14px; font-size: 11px; color: var(--t2) }
+.imeters .m { display: flex; align-items: center; gap: 6px }
+.imeters .m b { width: 46px; height: 4px; border-radius: 2px; background: #22252C; position: relative; overflow: hidden }
+.imeters .m b i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px }
+.imeters .grow { flex: 1 }
+.inote { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 10px; background: var(--field); font-size: 12px; color: var(--t2) }
+.cv { display: flex; gap: 10px; align-items: baseline; margin-bottom: 8px }
+.cv .w { width: 104px; flex: none; font-size: 11px; font-weight: 600; color: var(--t2) }
+.cv .w.me { color: var(--coralT) }
+.cv .x { flex: 1; color: var(--text) }
+.cv-mark { font-size: 11.5px; font-weight: 500; color: var(--amber); margin-bottom: 8px; display: flex; gap: 6px; align-items: center }
+.cv-note { font-size: 11.5px; color: var(--lilac); margin-bottom: 8px; display: flex; gap: 6px; align-items: center }
+.v-new .cv-mark, .v-new .cv-note { font-size: 11px }
+
+.picker { position: absolute; left: 50%; transform: translateX(-50%); width: 640px; padding: 6px; border-radius: 24px; background: rgba(20,22,28,0.97); border: 1px solid rgba(255,255,255,0.09); box-shadow: 0 10px 36px rgba(0,0,0,0.45) }
+.v-new .picker { border-radius: 20px; background: var(--float) }
+.psearch { height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 14px; font-size: 19px; color: var(--t2) }
+.v-new .psearch { font-size: 17px }
+.psearch .grow { flex: 1 }
+.psep { height: 1px; margin: 0 8px 6px; background: rgba(255,255,255,0.08) }
+.prow { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 14px; border-radius: 12px; margin-bottom: 2px }
+.v-new .prow { border-radius: 14px }
+.prow.sel { background: rgba(255,255,255,0.12) }
+.v-new .prow.sel { background: var(--s3) }
+.prow .tx { flex: 1; min-width: 0 }
+.prow .t { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.v-new .prow .t { font-size: 15px; font-weight: 500 }
+.prow .m { font-size: 12px; color: var(--t2); font-variant-numeric: tabular-nums }
+.prow .hl { font-size: 12px; color: var(--t3) }
+.prow .mi { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--meet); background: rgba(141,180,242,0.14); flex: none }
+.pfoot { margin-top: 6px; padding: 10px 12px 8px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--t2) }
+.pfoot .grow { flex: 1 }
+.pfoot span { display: inline-flex; align-items: center; gap: 6px }
+
+.toast { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 8px; border-radius: 999px; background: rgba(32,38,52,0.92); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 10px 30px rgba(0,0,0,0.4); font-size: 13px; font-weight: 600 }
+.v-new .toast { background: var(--float); border-color: var(--line2) }
+.toast .ti { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--coralGrad) }
+.v-new .toast .ti.ok { background: rgba(127,212,155,0.18); color: var(--ok) }
+.v-new .toast .ti.err { background: rgba(255,207,107,0.16); color: var(--amber) }
+
+/* Foundations */
+.found { display: flex; flex-direction: column; gap: 18px; width: 560px; padding: 20px; border-radius: 14px; background: var(--ink); border: 1px solid rgba(255,255,255,0.1) }
+.found h4 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--t2) }
+.sw { display: flex; flex-wrap: wrap; gap: 6px }
+.sw span { width: 30px; height: 30px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.12); position: relative }
+.sw.named { gap: 10px }
+.sw.named span { width: auto; height: auto; border: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t3) }
+.sw.named span i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.12) }
+.typescale { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: var(--text) }
+.typescale .n { color: var(--t2); font-size: 11px; margin-left: 3px }
+.radii { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end }
+.radii span { width: 44px; height: 44px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); display: grid; place-items: center; font-size: 11px; color: var(--t2) }
+.surf { display: flex; gap: 10px }
+.surf div { flex: 1; height: 62px; border-radius: 10px; padding: 8px; font-size: 11px; color: var(--t2); display: flex; align-items: flex-end }
+
+section.screen { scroll-margin-top: calc(var(--head-h, 72px) + 8px) }
+.tablewrap { max-width: 100%; overflow-x: auto }
+.tablewrap table.todo { min-width: 760px }
+.stabs button:focus-visible, .ctl button:focus-visible { outline: 2px solid var(--pin); outline-offset: 1px }
+.capture { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--coralT); background: rgba(224,115,96,0.12); border: 1px solid rgba(224,115,96,0.6); white-space: nowrap }
+.emptyst { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center }
+.failv { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center }
+.retrybtn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(224,115,96,0.18); border: 1px solid rgba(224,115,96,0.35) }
+.ceditor { margin: 0 10px 8px 142px; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 9px; background: #16181E; border: 1px solid rgba(201,211,255,0.5); font-size: 13px; color: var(--t2) }
+.ceditor .ic { color: var(--lilac) }
+.v-new .ceditor { border-radius: 10px; background: var(--field) }
+.dlbar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.12); margin-top: 12px; overflow: hidden }
+.dlbar i { display: block; height: 100%; background: var(--coral); border-radius: 2px }
+.meetbtn.on { background: rgba(141,180,242,0.2); border-color: rgba(141,180,242,0.45) }
+
+@media (max-width: 700px) {
+  .board-head, .toc, .intro, section.screen, .foot { padding-left: 16px; padding-right: 16px }
+}
+</style>
+</head>
+<body class="view-pair">
+<header class="board-head">
+  <div>
+    <h1>Слово — дизайн усіх вікон</h1>
+    <div class="sub">Як у коді на 1 грудня 2026 · і пропозиції покращень</div>
+  </div>
+  <div class="grow"></div>
+  <div class="ctl" role="group" aria-label="Що показувати">
+    <button type="button" data-view="pair" aria-pressed="true">Поруч</button>
+    <button type="button" data-view="cur" aria-pressed="false">Зараз</button>
+    <button type="button" data-view="new" aria-pressed="false">Покращено</button>
+  </div>
+  <div class="ctl" role="group" aria-label="Мітки змін">
+    <button type="button" data-pins="on" aria-pressed="true">Мітки</button>
+    <button type="button" data-pins="off" aria-pressed="false">Без міток</button>
+  </div>
+</header>
+<nav class="toc" id="toc"></nav>
+<div class="intro">
+  <p><b>Зараз</b> відтворює вигляд з коду SwiftUI: розміри, відступи, кольори й тексти взято з <code>Sources/Dictator/Views</code>. <b>Покращено</b> показує пропозицію. Кожна зміна має жовту мітку з номером. Під кожним екраном пояснено, що змінено, навіщо і де це правити в коді. Повний список змін для апки є внизу сторінки.</p>
+  <p>Загальні зміни 1–4 (токени, шрифти, радіуси, поверхні) торкаються всіх екранів. Їхні мітки стоять в «Основах» і на швидкій історії, де інших змін немає. На решті екранів мітки позначають лише зміни саме цього екрана.</p>
+  <p>Напрям: та сама ідентичність (чорнило й корал), але спокійніше. Одна система поверхонь замість «скла» й графіту, менше відтінків, одна шкала шрифтів і радіусів, а вкладки візуально відрізняються від дій.</p>
+  <div class="legend"><span><span class="nb">1</span> зміна, яку треба перенести в апку</span><span><span class="prio p1">висока</span><span class="prio p2">середня</span><span class="prio p3">низька</span> пріоритет</span></div>
+</div>
+<main id="board"></main>
+<div class="foot">Файл: <code>docs/design/slovo-design.html</code>. Відкривається напряму в браузері, без збірки. Старі <code>design/*.dc.html</code> і <code>docs/design/redesign-mockup.html</code> описують попередню версію з бічною панеллю і цей файл заміняє їх.</div>
+
+<script>
+"use strict";
+
+/* ---------- Icons (24×24 stroke paths, SF Symbol stand-ins) ---------- */
+const I = {
+  mic: '<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M18.5 10.5v.5a6.5 6.5 0 0 1-13 0v-.5M12 17.5V21"/>',
+  micoff: '<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M18.5 10.5v.5a6.5 6.5 0 0 1-13 0v-.5M12 17.5V21M3.5 3.5l17 17"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+  gear: '<path d="M12 2.8l1.6 2.3 2.7-.7.7 2.7 2.6 1.1-.9 2.6 1.6 2.3-2.3 1.6.1 2.8-2.8.2-1.3 2.5L12 19l-2.5 1.2-1.3-2.5-2.8-.2.1-2.8-2.3-1.6 1.6-2.3-.9-2.6 2.6-1.1.7-2.7 2.7.7z"/><circle cx="12" cy="12" r="3.2"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+  copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
+  trash: '<path d="M4 6.5h16M9 6.5V4.5h6v2M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.6"/><path d="M16.3 14.1A5 5 0 0 1 21.5 19"/>',
+  star: '<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1-4.5-4.3 6.1-.8z"/>',
+  starf: '<path fill="currentColor" d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1-4.5-4.3 6.1-.8z"/>',
+  pencil: '<path d="M4 20h4.2L19.5 8.7l-4.2-4.2L4 15.8z"/><path d="M13.5 6.3l4.2 4.2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  checkc: '<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><path d="m7.8 12.3 2.8 2.8 5.6-6" stroke="#fff" stroke-width="2.2"/>',
+  pause: '<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
+  play: '<path d="M7.5 4.8v14.4L19.5 12z" fill="currentColor" stroke="none"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/>',
+  ret: '<path d="M20 5v6.5a3 3 0 0 1-3 3H5M9 10.5l-4 4 4 4"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>',
+  waveform: '<path d="M3 12h1.5M7 8.5v7M10.5 5v14M14 8v8M17.5 10v4M21 12h-.5"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9M12 3c-2.5 2.6-3.7 5.6-3.7 9s1.2 6.4 3.7 9"/>',
+  textformat: '<path d="M4 7V5h11v2M9.5 5v14M13.5 12.5h7M17 12.5V19"/>',
+  alignleft: '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9.5 2.5v3M14.5 2.5v3M9.5 18.5v3M14.5 18.5v3M2.5 9.5h3M2.5 14.5h3M18.5 9.5h3M18.5 14.5h3"/>',
+  sparkles: '<path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8-4.8-1.7 4.8-1.7z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  speaker: '<path d="M11 5 6.5 9H3.5v6h3L11 19z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6a8.5 8.5 0 0 1 0 12"/>',
+  menubar: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18"/>',
+  hand: '<path d="M17.5 11.5V7a1.8 1.8 0 0 0-3.6 0v4M13.9 10.5V4.8a1.8 1.8 0 0 0-3.6 0v5.7M10.3 10.8V6.8a1.8 1.8 0 0 0-3.6 0V14a7.2 7.2 0 0 0 14.4 0v-3a1.8 1.8 0 0 0-3.6 0"/>',
+  cycle: '<path d="M19.5 10.5a7.6 7.6 0 0 0-13.7-3.3L4 9.5M4 4.5v5h5M4.5 13.5a7.6 7.6 0 0 0 13.7 3.3L20 14.5M20 19.5v-5h-5"/>',
+  chevr: '<path d="m9.5 6 6 6-6 6"/>',
+  terminal: '<path d="m5 8 4 4-4 4M12 16.5h7"/>',
+  braces: '<path d="M8.5 4C6.5 4 6 5 6 7v2c0 1.5-.8 3-2 3 1.2 0 2 1.5 2 3v2c0 2 .5 3 2.5 3M15.5 4c2 0 2.5 1 2.5 3v2c0 1.5.8 3 2 3-1.2 0-2 1.5-2 3v2c0 2-.5 3-2.5 3"/>',
+  code: '<path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/>',
+  clip: '<rect x="8" y="2.5" width="8" height="4" rx="1.2"/><path d="M16 4.5h1.5A2.5 2.5 0 0 1 20 7v12a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 19V7a2.5 2.5 0 0 1 2.5-2.5H8"/>',
+  link: '<circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><circle cx="12" cy="5.5" r="2.5"/><path d="M6.8 15.3 10.7 7.7M17.2 15.3 13.3 7.7M8 17.5h8"/>',
+  warn: '<path d="M10.3 4.2 2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17h.01"/>',
+  tap: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
+  retry: '<path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5M20 3.5v5h-5"/>',
+  wavex: '<path d="M3 12h1.5M7 9v6M10.5 6v12M14 9.5v5"/><path d="M19 6v6M19 16h.01"/>',
+  bubble: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.3A7.5 7.5 0 1 1 20 11.5z"/>',
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'
+};
+function ic(name, size = 14, sw = 1.8, style = "") {
+  return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${style ? ` style="${style}"` : ""}>${I[name]}</svg>`;
+}
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+/* ---------- Findings: what changes, why, and where in the app ---------- */
+const F = [
+  { n: 1, scr: "found", prio: 1, title: "Одна палітра токенів замість hex-літералів",
+    why: "У коді 48 різних hex-кольорів: 29 у views, решта в Theme.swift і Models.swift. Самих коралових відтінків шість (E07360, F08A76, E0705C, C9573F, F0806A, F29A8A), синіх три (8DB4F2, 9FB9EF, 4B5AA8). Фонів дві родини: синє «скло» в основних вікнах і графіт (14161C, 15171D, 1A1C22…) в острівці, меню й швидкій історії.",
+    fix: "У Theme.swift додати семантичні токени: ink, surface1/2/3, line, float, well, field, coral, coralText, meeting, amber, lilac, ok. Об'єднати HUDStyle з Theme і замінити всі Color(hex:) у views токенами. RecordTint.coral (F0806A) прибрати на користь Theme.coral. Градієнт кнопки запису й іконки тосту лишається одним токеном Theme.coralGradient, а не повтором стопів у views.",
+    where: ["Theme.swift:17-41", "RecordingHUD.swift:7-13", "MainViews.swift:683-684, 867-868", "Components.swift:46, 263, 284, 333, 394, 529-531, 590, 677, 716-720", "OverlayViews.swift:72, 212", "Models.swift:407-426"] },
+  { n: 2, scr: "found", prio: 2, title: "Одна шкала шрифтів: 11 · 12 · 13 · 15 · 17 · 22 · 30 · 40",
+    why: "Зараз 22 різні розміри тексту, від 9 до 40 pt, серед них 10, 10.5, 11.5, 12.5 і 13.5. Сусідні елементи відрізняються на півпункта, і ієрархію не видно.",
+    fix: "Додати enum Theme.TextStyle (caption 11, meta 12, control 13, body 15, reading 17, title 22, live 30, hero 40) і модифікатор .textStyle(_:). Пройтися по views і привести розміри до шкали.",
+    where: ["Theme.swift:73-78 (sectionLabel)", "MainViews.swift:840-841, 978, 984", "Components.swift:713", "RecordingHUD.swift:350, 371, 508, 625"] },
+  { n: 3, scr: "found", prio: 3, title: "Радіуси за шкалою: 6 · 10 · 14 · 20 і капсула",
+    why: "Зараз 13 різних радіусів: 7, 9, 10, 11, 12, 14, 16, 18, 22, 24, 26, 28. Наприклад, картки підсумку мають 11, рядки списку 9, поле пошуку 9, картка моделі 14.",
+    fix: "Додати Theme.Radius: small 6 (клавіші, плитки), medium 10 (рядки, поля, кнопки острівця), large 14 (картки, групи налаштувань), xl 20 (картка тексту, панелі). Острівець лишається 12/26, бо його форма прив'язана до вирізу.",
+    where: ["MainViews.swift:363-364, 392, 497, 852-853, 946-947", "Components.swift:391-397, 511, 744-747", "OnboardingView.swift:31, 96-98", "OverlayViews.swift:71-77", "SettingsView.swift:179"] },
+  { n: 4, scr: "found", prio: 2, title: "Спокійніший фон і плоскі поверхні замість «скла» з тінню",
+    why: "Дві розмиті плями світла плюс .ultraThinMaterial, градієнтна рамка й тінь 24 pt на кожній картці. Разом це шумно і погано поєднується з графітовими плаваючими вікнами.",
+    fix: "AmbientBackground: одна пляма з opacity 0.22 (коралова під час запису). .glass() замінити на .surface(level): заливка white 4/7/11% і лінія 8% без матеріалу й тіні. Тінь лишити тільки плаваючим вікнам.",
+    where: ["Theme.swift:43-79 (GlassBackground)", "Theme.swift:82-106 (AmbientBackground)"] },
+  { n: 5, scr: "toast", prio: 1, title: "Тост для помилок: ⚠ замість коралової галочки",
+    why: "ToastView завжди показує галочку в кораловому колі, навіть для помилок: «Мікрофон зайнятий…», «Не вдалося підсумувати мітинг», error.localizedDescription. Помилка виглядає як успіх.",
+    fix: "Додати showToast(_:kind:) з видами .success (зелена ✓) і .error (бурштиновий ⚠) та передавати .error у місцях з помилками. Галочку зробити нейтрально-зеленою, як «Вставлено» в острівці.",
+    where: ["Components.swift:573", "AppState.swift:1214", "AppState.swift:439, 533, 542, 711, 964, 1018, 1126"] },
+  { n: 6, scr: "record", prio: 1, title: "Один дозвіл — одна назва: «Вставка в інших програмах»",
+    why: "Той самий дозвіл Accessibility має три назви: «Дозволити вставку» (верхня панель), «Клавіші й вставлення в інших програмах» (налаштування), «Гарячі клавіші в інших програмах» (онбординг). Посилання в рядку заголовка легко не помітити.",
+    fix: "Скрізь назвати «Вставка в інших програмах» з підписом «гарячі клавіші й автоматична вставка». У верхній панелі показувати бурштинову пігулку «Дозволити вставку» з іконкою. Вона вужча за довший варіант і не налазить на вкладки навіть на мінімальній ширині вікна 860.",
+    where: ["MainViews.swift:60", "SettingsView.swift:42", "OnboardingView.swift:87"] },
+  { n: 7, scr: "record", prio: 2, title: "Режим запису — сегмент «Натиснути | Утримувати»",
+    why: "Зараз це одна кнопка в правому куті з назвою поточного режиму. Вона схожа на дію, і не видно, що є другий варіант.",
+    fix: "У RecordView прибрати рядок з GlassButton і додати нижню панель з компактним ModeSwitchView (.seg.sm). Поки йде запис, режим не змінюється, тому сегмент вимкнений.",
+    where: ["MainViews.swift:113-127"] },
+  { n: 8, scr: "record", prio: 1, title: "«Записати мітинг» прямо в головному вікні",
+    why: "Мітинг зараз запускається тільки з рядка меню або комбінацією Правий ⌘ + /. У самій апці кнопки немає, хоча це друга головна функція.",
+    fix: "У нижній панелі RecordView додати кнопку, яка викликає state.toggleMeeting(), і поруч показати ShortcutView(shortcut: state.shortcut(.meeting)), тобто клавіші, задані користувачем. Підпис іде за meetingPhase: .idle — «Записати мітинг»; .recording — заповнена синя «Зупинити мітинг · 12:41»; .processing — «Записати мітинг», бо toggleMeeting() у цьому стані починає новий мітинг. Так у вікні видно, що мітинг іде, а зараз вкладка «Запис» цього не показує.",
+    where: ["MainViews.swift:109-228 (RecordView)", "AppState.swift:651-657 (toggleMeeting)"] },
+  { n: 9, scr: "history", prio: 2, title: "Рядок історії: спершу назва, потім час, мітинг позначає іконка",
+    why: "Зараз першим іде час, а текст другим. Бейдж «Мітинг» висотою 20 pt займає чверть ширини списку в 280 px.",
+    fix: "У HistoryListRow перший рядок робить текст або назву (13 medium), другий — метадані (11). Для мітингу замість MeetingBadge показати 16-pt синє коло з іконкою людей.",
+    where: ["MainViews.swift:460-502"] },
+  { n: 10, scr: "history", prio: 3, title: "Нерозпізнаний запис: кораловий лише «Повторити»",
+    why: "Зараз увесь рядок кораловий, і він переважає над вибраним рядком.",
+    fix: "Текст лишити звичайним, додати коралову іконку ⚠ і корал тільки для слова «Повторити».",
+    where: ["MainViews.swift:472-478"] },
+  { n: 11, scr: "history", prio: 1, title: "Вкладки мітингу — сегмент, «Перегенерувати» прибрати з шапки",
+    why: "Вкладки «Підсумок» і «Розмова» намальовані тими самими чипами, що й дії. Ряд з шести чипів читається як одна смуга кнопок. Підсумок оновлюється з трьох місць: чип у шапці, банер «Оновити підсумок» і «Оновити» внизу.",
+    fix: "Вкладки зробити через SegmentedView. Праворуч лишити «Markdown ⌘C» і кошик. Перегенерування лишити тільки внизу підсумку і в банері про застарілість; кнопку «Створити підсумок» у порожньому стані не чіпати. Важливо: «Оновити» внизу зараз викликає summarize(item) без userAsked: true, тому коли модель Apple недоступна, натискання нічого не показує. Йому треба передавати userAsked: true, як робила кнопка в шапці.",
+    where: ["MainViews.swift:596-646", "MainViews.swift:694-705", "MainViews.swift:784", "AppState.swift:970-977"] },
+  { n: 12, scr: "history", prio: 2, title: "Показати «Вставити ↩» для диктування",
+    why: "Enter у списку вставляє запис у попередню програму, але ніде в інтерфейсі цього не видно.",
+    fix: "У HistoryDetailView.dictation першою додати основну кнопку «Вставити ↩» (state.pasteFromMenu(item)), за нею «Скопіювати ⌘C» і кошик. Кнопку показувати лише при accessibilityGranted. Без дозволу pasteFromMenu ховає вікно і тільки копіює текст, ніяк про це не повідомляючи. Тоді основною дією лишається «Скопіювати», а Enter у списку копіює з тостом «Скопійовано · ⌘V, щоб вставити». Enter лишається прив'язаним до списку (onKeyPress на ScrollView) і не заважає полям пошуку й коментаря.",
+    where: ["MainViews.swift:540-567", "MainViews.swift:431-435", "AppState.swift:1146-1153"] },
+  { n: 13, scr: "settings", prio: 2, title: "Налаштування з вкладками замість одного довгого скролу",
+    why: "Шість груп в одному скролі заввишки близько 1700 px у вікні на 680. Клавіші сховані посередині групи «Запис», а «Агенти» стоять між «Мітингами» і «Розпізнаванням».",
+    fix: "Додати вкладки в тулбарі вікна: Загальне (запис, після диктування, мова), Клавіші (4 комбінації й дозвіл), Мітинги, Агенти, Розпізнавання. Вміст кожної вкладки вміщається без скролу. Вкладки перевикористовують наявні AgentAccessView (з розгортанням на Claude Code / Codex / JSON і кнопкою копіювання) та ShortcutRecorder (запис комбінації, конфлікт, скидання) без змін у поведінці.",
+    where: ["SettingsView.swift:3-160", "SettingsView.swift:188-335", "ShortcutViews.swift:29-117"] },
+  { n: 14, scr: "settings", prio: 3, title: "Прибрати рядок «Обробка на комп'ютері ✓»",
+    why: "Це не налаштування, а факт: рядок з галочкою виглядає як перемикач, на який не можна натиснути.",
+    fix: "Перенести факт у підпис картки моделі: «Встановлено · працює офлайн, нічого не надсилається».",
+    where: ["SettingsView.swift:129-133", "Components.swift:434-442"] },
+  { n: 15, scr: "onboarding", prio: 2, title: "Онбординг згадує мітинги",
+    why: "Перший екран перелічує «Одна кнопка», «Живий текст» і «Приватно». Мітинги, друга половина апки, не згадані, а «Одна кнопка» дублює третій крок.",
+    fix: "Замінити «Одна кнопка» на «Мітинги: запис дзвінка, підсумок і задачі на Mac».",
+    where: ["OnboardingView.swift:52-56"] },
+  { n: 16, scr: "menu", prio: 3, title: "Кнопка мітингу в меню вміщає текст",
+    why: "Поруч із клавішами Правий ⌘ + / у меню на 340 px не вміщаються ні «Зупинити мітинг · 12:41», ні «Попередній ще обробляється — можна почати новий». Час до того ж повторюється в підписі «● Іде запис · 12:41».",
+    fix: "Під час запису назва кнопки — просто «Зупинити мітинг», бо час уже є в підписі. Підпис обробки скоротити до «Обробка попереднього…»: що можна почати новий, і так каже назва кнопки «Записати мітинг».",
+    where: ["OverlayViews.swift:234-249"] },
+  { n: 17, scr: "island", prio: 3, title: "Острівець: кольори з токенів, підпис «Останні» за шкалою",
+    why: "Фокус поля нотатки має окремий синій 4B5AA8, кнопка «Зупинити» ще один синій 9FB9EF. Підпис «ОСТАННІ — КЛІК, ЩОБ ВСТАВИТИ» набрано 10 pt великими літерами.",
+    fix: "Фокус і «Зупинити» зробити кольором meeting. Підпис замінити на «Останні · клік — вставити» стилем sectionLabel 11. Кнопки дій отримують радіус 10 і заливку surface2.",
+    where: ["RecordingHUD.swift:545", "RecordingHUD.swift:572", "RecordingHUD.swift:625"] },
+  { n: 18, scr: "found", prio: 3, title: "Прибрати мертвий код інтерфейсу",
+    why: "MeetingTranscriptView, SpeakerTag і LiveBarsView ніде не використовуються. HistoryRowView.dense ніде не вмикається, а TranscriptCardView.onShare завжди nil. VoiceStyle, GlowStyle і RecordTint зафіксовані константами без жодного UI.",
+    fix: "Видалити невикористане або повернути налаштування вигляду запису, якщо вони ще потрібні.",
+    where: ["Components.swift:169, 476, 520, 693, 726", "AppState.swift:100-102"] }
+];
+const P = (n) => `<span class="pin" title="${esc(F[n - 1].title)}">${n}</span>`;
+
+/* ---------- Small building blocks ---------- */
+const kc = (l) => `<span class="kc">${l}</span>`;
+function sc(caps, twice = false) {
+  return `<span class="sc">${caps.map(kc).join('<span class="plus">+</span>')}${twice ? '<span class="twice">двічі</span>' : ""}</span>`;
+}
+const SC = { dict: () => sc(["Правий ⌘"]), hist: () => sc(["Правий ⇧"]), last: () => sc(["Правий ⇧"], true), meet: () => sc(["Правий ⌘", "/"]) };
+function seg(opts, sel, { w = 0, sm = false } = {}) {
+  return `<div class="seg${sm ? " sm" : ""}"${w ? ` style="width:${w}px"` : ""}>${opts.map((o, i) => `<span class="${i === sel ? "on" : ""}">${o[0] ? ic(o[0], 12, 2.2) : ""}${o[1]}</span>`).join("")}</div>`;
+}
+const chip = (label, cls = "") => `<span class="chip ${cls}">${label}</span>`;
+const kh = (l) => `<span class="kh">${l}</span>`;
+const toggle = (on = true) => `<span class="toggle${on ? " on" : ""}"></span>`;
+const popup = (l) => `<span class="popup">${l}<span class="chev">▲<br>▼</span></span>`;
+
+function ambient(v, rec = false) {
+  if (v === "cur") {
+    const a = rec ? "#E07360" : "var(--blobA)", b = rec ? "#F08A76" : "var(--blobB)";
+    return `<div class="amb"><i style="left:55%;top:72%;width:560px;height:560px;background:${a};opacity:.3"></i><i style="left:90%;top:12%;width:460px;height:460px;background:${b};opacity:.3"></i></div>`;
+  }
+  const a = rec ? "#E8735E" : "var(--blobA)";
+  return `<div class="amb"><i style="left:62%;top:78%;width:620px;height:620px;background:${a};opacity:.22"></i></div>`;
+}
+function win(v, { w, h, body, rec = false }) {
+  return `<div class="win app v-${v}" style="width:${w}px;height:${h}px">${ambient(v, rec)}<div class="lights"><i></i><i></i><i></i></div><div class="wbody">${body}</div></div>`;
+}
+function topBar(v, section, { perm = false } = {}) {
+  const tabs = seg([["mic", "Запис"], ["clock", "Історія"]], section === "record" ? 0 : 1, { w: 250 });
+  let p = "";
+  if (perm) p = v === "cur" ? `<span class="permlink">Дозволити вставку</span>` : `<span class="permpill rel">${ic("hand", 12, 2)}Дозволити вставку${P(6)}</span>`;
+  return `<div class="topbar"><div class="tb-center">${tabs}</div><div class="tb-right">${p}<span class="gear">${ic("gear", 15, 1.7)}</span></div></div>`;
+}
+function mainWin(v, section, inner, { rec = false, perm = false, w = 900 } = {}) {
+  return win(v, { w, h: 620, rec, body: `${topBar(v, section, { perm })}<div style="flex:1;min-height:0;display:flex;flex-direction:column;padding:0 10px 10px">${inner}</div>` });
+}
+
+/* ---------- Record ---------- */
+const DICT = "Привіт, Олено! Скидаю фінальну версію договору. Подивись, будь ласка, пункт про терміни оплати — там ще стара дата. Якщо все ок, підпишемо в четвер.";
+function waveBars(live) {
+  let out = "";
+  const lv = [.3, .5, .4, .7, .6, .9, .5, .8, .6, .4, .7, 1, .8, .6, .9, .7, .5, .8, .6, .9, .7, .4, .6, .8, .5, .7, .9, .6, .4, .5, .7, .5, .3, .4, .3, .2];
+  for (let i = 0; i < 36; i++) {
+    const edge = Math.sin(Math.PI * i / 35);
+    if (live) out += `<i style="height:${Math.max(2, 6 + lv[i] * 44 * (.45 + .55 * edge))}px;background:var(--coralL);opacity:${(.35 + .65 * edge).toFixed(2)}"></i>`;
+    else out += `<i style="height:4px"></i>`;
+  }
+  return `<div class="wave">${out}</div>`;
+}
+function recButton(live, trans = false) {
+  if (trans) return `<div class="rbw"><div class="glow"></div><div class="rb"><span class="spin" style="width:28px;height:28px;border-width:3px"></span></div></div>`;
+  if (!live) return `<div class="rbw"><div class="glow"></div><div class="rb">${ic("mic", 42, 1.3)}</div></div>`;
+  const bars = [.45, .75, 1, .7, .42].map((h, i) => `<i style="height:${Math.round(56 * h)}px;animation-delay:${-i * .17}s"></i>`).join("");
+  return `<div class="rbw live"><div class="glow"></div><div class="ring"></div><div class="ring b"></div><div class="rb live"><div class="vbars">${bars}</div></div></div>`;
+}
+function stats(v, hidden) {
+  return `<div class="stats" style="opacity:${hidden ? 0 : 1}"><div class="cell"><div class="v">1 240</div><div class="l">слів сьогодні</div></div><div class="dv"></div><div class="cell"><div class="v">8 300</div><div class="l">за тиждень</div></div><div class="dv"></div><div class="cell"><div class="v" style="color:var(--coralT)">~2,4 год</div><div class="l">не друкували</div></div></div>`;
+}
+function recordScreen(v, mode, w = 900) {
+  const live = mode === "live" || mode === "mic";
+  const head = v === "cur" ? `<div class="rec-head"><span class="glassbtn">${ic("tap", 15, 2)}Натиснути</span></div>` : "";
+  let stage;
+  if (mode === "live") stage = `<div style="display:flex;flex-direction:column;align-items:center;width:100%"><span class="clockpill"><span class="d"></span>0:12</span><div class="livetext">Добре, тоді фіксуємо: реліз у четвер, а демо для клієнта <span class="dim">перенесемо</span></div></div>`;
+  else if (mode === "mic") stage = `<div style="display:flex;flex-direction:column;align-items:center;width:100%"><span class="clockpill"><span class="d"></span>0:00</span><div class="livetext" style="color:var(--t2)">Вмикаю мікрофон…</div></div>`;
+  else if (mode === "trans") stage = `<div style="display:flex;flex-direction:column;align-items:center;gap:12px"><span class="spin" style="width:18px;height:18px"></span><span style="font-size:15px;color:var(--t2)">Розпізнаю…</span></div>`;
+  else if (mode === "first") stage = `<div style="text-align:center"><div style="font-size:${v === "cur" ? 34 : 30}px;font-weight:600;letter-spacing:-0.5px;line-height:1.2">Натисніть і говоріть</div><div style="margin-top:10px;font-size:15px;color:var(--t2)">Текст з'являтиметься тут, поки ви говорите.</div></div>`;
+  else stage = `<div class="tcard"><div class="mh"><span class="dot"></span>14:32 · 0:14</div><div class="tx">${DICT}</div><div class="ft">24 слова<span class="grow"></span><span class="iconcircle">${ic("copy", 13, 2)}</span></div></div>`;
+  const hint = live
+    ? `<div class="hint">Натисніть ще раз, щоб зупинити</div>`
+    : `<div class="hint">Або ${SC.dict()} у будь-якій програмі</div>`;
+  let foot = "";
+  if (v === "new") {
+    const meetBtn = mode === "meet"
+      ? `<span class="meetbtn on rel">${ic("stop", 12, 2)}Зупинити мітинг · <span style="font-variant-numeric:tabular-nums">12:41</span> ${SC.meet()}${P(8)}</span>`
+      : `<span class="meetbtn rel">${ic("people", 15, 2)}Записати мітинг ${SC.meet()}${P(8)}</span>`;
+    foot = `<div class="rec-foot"><span class="rel" style="display:inline-block;${live || mode === "trans" ? "opacity:.45" : ""}">${seg([["tap", "Натиснути"], ["hand", "Утримувати"]], 0, { sm: true })}${P(7)}</span>${meetBtn}</div>`;
+  }
+  const hideStats = mode !== "idle" && mode !== "meet";
+  const inner = `<div class="rec">${head}${stats(v, hideStats)}<div class="sp" style="min-height:12px"></div><div class="stage" style="min-height:140px;max-height:290px">${stage}</div>${waveBars(live)}${recButton(live, mode === "trans")}${hint}<div class="sp" style="min-height:${v === "new" ? 8 : 24}px"></div>${foot}</div>`;
+  return mainWin(v, "record", inner, { rec: live, perm: true, w });
+}
+
+/* ---------- History ---------- */
+const LIST = [
+  { day: "Сьогодні", items: [
+    { id: "d1", time: "14:32", len: "0:14", t: DICT },
+    { id: "d2", time: "13:05", len: "0:09", t: "Нагадування: оновити сертифікати на стейджингу до п'ятниці" },
+    { id: "m1", time: "11:00", len: "37 хв", t: "Планування релізу 2.4", meet: true },
+    { id: "f1", time: "09:12", len: "0:18", t: "Запис не розпізнано", fail: true }
+  ] },
+  { day: "Вчора", items: [
+    { id: "d3", time: "18:40", len: "1:02", t: "Чернетка листа до бухгалтерії щодо рахунків за листопад" },
+    { id: "m2", time: "16:15", len: "52 хв", t: "Синк з дизайном: онбординг", meet: true },
+    { id: "d4", time: "10:02", len: "0:09", t: "Купити батарейки для миші" }
+  ] },
+  { day: "28 листопада", items: [
+    { id: "d5", time: "17:30", len: "0:31", t: "Ідея для статті: як ми перейшли на локальне розпізнавання" },
+    { id: "d6", time: "12:20", len: "0:22", t: "Список питань до співбесіди з бекенд-розробником" }
+  ] }
+];
+function histRow(v, it, sel) {
+  if (v === "cur") {
+    const meta = `${it.meet ? `<span class="mbadge">${ic("people", 9, 2.6)}Мітинг</span>` : ""}${it.time} · ${it.len}`;
+    const t = it.fail ? `${it.t} · Повторити` : esc(it.t);
+    return `<div class="hrow${sel ? " sel" : ""}${it.fail ? " fail" : ""}"><div class="body"><div class="meta">${meta}</div><div class="t">${t}</div></div></div>`;
+  }
+  const lead = it.meet ? `<span class="mdot">${ic("people", 10, 2.4)}</span>` : it.fail ? `<span class="mdot" style="color:var(--coralT);background:rgba(224,115,96,.16)">${ic("warn", 10, 2.4)}</span>` : "";
+  const t = it.fail ? `${it.t} · <span class="retry">Повторити</span>` : esc(it.t);
+  const pin = it.id === "m1" ? P(9) : it.id === "f1" ? P(10) : "";
+  return `<div class="hrow${sel ? " sel" : ""}${it.fail ? " fail" : ""}">${lead}<div class="body"><div class="t">${t}</div><div class="meta">${it.time} · ${it.len}</div></div>${pin}</div>`;
+}
+function histList(v, selId) {
+  const rows = LIST.map((g) => `<div class="slabel">${g.day}</div>${g.items.map((it) => histRow(v, it, it.id === selId)).join("")}`).join("");
+  return `<div class="hlist"><div class="search">${ic("search", 12, 2)}Пошук</div><div class="filters">${chip("Усе", "on")}${chip("Диктування")}${chip("Мітинги")}</div><div class="hscroll">${rows}</div></div>`;
+}
+function dictDetail(v) {
+  const acts = v === "cur"
+    ? `${chip(`Скопіювати ${kh("⌘C")}`, "on")}<span class="grow"></span>${chip(ic("trash", 12, 1.8), "icon")}`
+    : `<span class="rel">${chip(`Вставити ${kh("↩")}`, "primary")}${P(12)}</span>${chip(`Скопіювати ${kh("⌘C")}`, "on")}<span class="grow"></span>${chip(ic("trash", 12, 1.8), "icon")}`;
+  return `<div class="hdetail"><div class="hmeta">Сьогодні, 14:32 · 0:14 · 24 слова</div><div class="dtext">${DICT}</div><div class="actrow">${acts}</div></div>`;
+}
+const MEET = {
+  tldr: "Реліз 2.4 переносимо на четвер, щоб устигнути з міграцією бази. Демо для клієнта лишається в середу, але на стейджингу. Нову анімацію онбордингу відкладаємо до 2.5.",
+  decisions: ["Реліз 2.4 — у четвер, не в середу", "Демо в середу проводимо на стейджингу, прод не чіпаємо", "Анімацію онбордингу переносимо в 2.5"],
+  tasks: [["Оновити нотатки до релізу", "Я", true], ["Закрити баги синхронізації історії", "Співрозмовник 2", false], ["Підготувати дані на стейджингу до демо", "Співрозмовник 3", false]]
+};
+function meetHead(v, tab) {
+  if (v === "cur") {
+    return `<span class="mbadge">${ic("people", 9, 2.6)}Мітинг</span><div class="mtitle">Планування релізу 2.4</div><div class="hmeta" style="margin-top:6px">Сьогодні, 11:00 · 37 хв · Я, Співрозмовник 2, Співрозмовник 3</div>
+    <div class="mtabs">${chip("Підсумок", tab === "sum" ? "on" : "")}${chip(`Розмова <span style="color:var(--amber)">3</span>`, tab === "conv" ? "on" : "")}<span class="grow"></span>${chip(`${ic("cycle", 11, 2.2)}Перегенерувати`, "on")}${chip(`Markdown ${kh("⌘C")}`, "on")}${chip(ic("trash", 12, 1.8), "icon")}</div>`;
+  }
+  return `<span class="mbadge">${ic("people", 9, 2.6)}Мітинг</span><div class="mtitle">Планування релізу 2.4</div><div class="hmeta" style="margin-top:6px">Сьогодні, 11:00 · 37 хв · Я, Співрозмовник 2, Співрозмовник 3</div>
+    <div class="mtabs"><span class="rel">${seg([["", "Підсумок"], ["", `Розмова <span class="cnt">3</span>`]], tab === "sum" ? 0 : 1, { sm: true })}${P(11)}</span><span class="grow"></span>${chip(`Markdown ${kh("⌘C")}`, "on")}${chip(ic("trash", 12, 1.8), "icon")}</div>`;
+}
+function meetSummary(v) {
+  const tasks = MEET.tasks.map(([t, o, d]) => `<div class="task${d ? " done" : ""}"><span class="box"></span><span class="tt">${t}</span><span class="owner">${o}</span></div>`).join("");
+  return `<div class="msum"><div class="slabel">Коротко</div><div class="tldr">${MEET.tldr}</div>
+  <div class="slabel">Рішення</div>${MEET.decisions.map((d) => `<div class="bul">${d}</div>`).join("")}
+  <div class="slabel">Задачі</div>${tasks}
+  <div class="slabel">★ Важливі моменти · 2</div>
+  <div class="mcard amber"><div class="h">★ 12:04</div><div class="q">«Давай без ризику: міграція спершу, реліз — потім.» — Співрозмовник 2</div><div class="o">Відкрити в розмові →</div></div>
+  <div class="mcard amber"><div class="h">★ 28:40</div><div class="q">«Демо точно на стейджингу, прод не чіпаємо.» — Я</div><div class="o">Відкрити в розмові →</div></div>
+  <div class="slabel">✎ Коментарі · 1</div>
+  <div class="mcard lilac"><div class="h">✎ 19:12 · під час дзвінка</div><div class="b">Уточнити в клієнта, чи четвер ок</div><div class="q">«Добре. Тоді четвер — реліз, середа — демо на стейджингу.» — Я</div><div class="o">Відкрити в розмові →</div></div>
+  <div class="made">Створено на цьому Mac моделлю Apple · ★ і коментарі враховано<u>Оновити</u></div></div>`;
+}
+function meetConv() {
+  const L = [
+    ["Я", "Отже, по релізу. Міграція бази ще не готова, як я розумію?"],
+    ["Співрозмовник 2", "Так, лишилось два скрипти. Я б не ризикував у середу."],
+    ["", "Давай без ризику: міграція спершу, реліз — потім.", "★ 12:04"],
+    ["Я", "Добре. Тоді четвер — реліз, середа — демо на стейджингу.", "", false, "Уточнити в клієнта, чи четвер ок"],
+    ["Співрозмовник 3", "Тоді демо в середу робимо на стейджингу, я підготую дані.", "", true],
+    ["Співрозмовник 3", "І анімацію онбордингу, мабуть, відкладемо до 2.5."],
+    ["Я", "Згоден. Я оновлю нотатки до релізу сьогодні."]
+  ];
+  return `<div class="conv">${L.map(([w, t, mk, hov, note]) => `<div class="cline${mk ? " marked" : ""}${hov ? " hover" : ""}"><span class="who${w === "Я" ? " me" : ""}">${w}</span><span class="what">${t}${mk ? `<span class="mk">${mk}</span>` : ""}</span>${hov ? `<span class="add">${ic("plus", 11, 2.6)}</span>` : ""}</div>${note ? `<div class="ccomment"><div><div class="h">✎ 19:12 · під час дзвінка</div><div class="b">${note}</div></div><span class="x">${ic("x", 9, 3)}</span></div>` : ""}${hov ? `<div class="ceditor">${ic("pencil", 11, 2)}Коментар — Enter, щоб зберегти, Esc — скасувати</div>` : ""}`).join("")}</div>`;
+}
+function failDetail() {
+  return `<div class="hdetail"><div class="hmeta">Сьогодні, 09:12 · 0:18</div><div class="failv"><span style="color:var(--coralL)">${ic("wavex", 30, 1.6)}</span><div style="font-size:17px;font-weight:600">Запис не розпізнано</div><div style="font-size:13px;color:var(--t2);max-width:320px">Аудіо збережено — нічого не загубилось. Спробуйте розпізнати ще раз.</div><span class="retrybtn">${ic("retry", 13, 2)}Повторити</span></div><div class="actrow"><span class="grow"></span>${chip("Видалити")}</div></div>`;
+}
+function historyScreen(v, mode) {
+  if (mode === "empty") {
+    return mainWin(v, "history", `<div class="emptyst"><span style="color:var(--t2)">${ic("waveform", 28, 1.6)}</span><div style="font-size:17px;font-weight:600">Тут з'являтимуться ваші записи</div><div class="hint" style="margin:0;gap:6px">Натисніть ${SC.dict()} і говоріть у будь-якій програмі</div></div>`);
+  }
+  const sel = mode === "dict" ? "d1" : mode === "fail" ? "f1" : "m1";
+  const detail = mode === "dict" ? dictDetail(v) : mode === "fail" ? failDetail() : `<div class="hdetail">${meetHead(v, mode)}${mode === "sum" ? meetSummary(v) : meetConv()}</div>`;
+  return mainWin(v, "history", `<div class="hist">${histList(v, sel)}<div class="vline"></div>${detail}</div>`);
+}
+
+/* ---------- Settings ---------- */
+const srow = (icon, title, acc, div = false, sub = "") => `<div class="srow${div ? " div" : ""}"><span class="tile">${ic(icon, 13, 2)}</span><span class="ttl">${title}${sub ? `<small>${sub}</small>` : ""}</span>${acc}</div>`;
+const group = (title, body) => `<div class="sgroup"><div class="slabel">${title}</div><div class="scard">${body}</div></div>`;
+function modelCard(v, status = "ready", pin = true) {
+  const sub = {
+    none: "Розпізнає мову на комп'ютері. Працює офлайн. ~630 МБ.",
+    dl: "Завантажуємо останню версію…",
+    ready: v === "cur" ? "Встановлено · працює офлайн" : "Встановлено · працює офлайн, нічого не надсилається"
+  }[status];
+  const trail = status === "none" ? `<span class="pearl">Завантажити</span>`
+    : status === "dl" ? `<span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums">42%</span>`
+    : `<span class="readypill">${ic("checkc", 13, 2)}Готово</span>`;
+  const bar = status === "dl" ? `<div class="dlbar"><i style="width:42%"></i></div>` : "";
+  return `<div class="model"><div class="mrow"><span class="chipico">${ic("cpu", 17, 1.7)}</span><div class="grow"><div class="nm">Parakeet Ultra<span class="latest">остання версія</span></div><div class="st">${sub}</div></div>${trail}</div>${bar}${v === "new" && status === "ready" && pin ? P(14) : ""}</div>`;
+}
+function agentSetup() {
+  return `<div style="padding:0 14px 14px">${seg([["terminal", "Claude Code"], ["code", "Codex"], ["braces", "JSON"]], 0)}<div class="cfg"><code>claude mcp add --scope user slovo -- '/Applications/Dictator.app/Contents/MacOS/dictator-mcp'</code><span class="copybtn">${ic("copy", 12, 2)}Скопіювати</span></div><div class="scap">Вставте в Термінал — сервер «slovo» з'явиться в усіх проєктах Claude Code.</div></div>`;
+}
+const AFTER = [["", "Вставити й скопіювати"], ["", "Скопіювати"], ["", "Вставити"], ["", "Нічого"]];
+function settingsCur(capture = false, expanded = false) {
+  const rec = `<div class="sblock"><div class="row">Режим запису<span style="width:300px">${seg([["tap", "Натиснути"], ["hand", "Утримувати"]], 0)}</span></div><div class="scap" style="margin-top:10px">Натисніть кнопку або Правий ⌘, щоб почати, і ще раз — щоб зупинити.</div></div><div class="sdiv"></div>
+    ${srow("keyboard", "Диктування", capture ? `<span class="capture">Натисніть клавішу…</span>` : SC.dict(), true)}${srow("clock", "Швидка історія", SC.hist(), true)}${srow("clip", "Вставити останнє", SC.last(), true)}${srow("people", "Мітинг", SC.meet(), true)}
+    <div class="scap" style="padding:10px 14px">Натисніть на клавіші, щоб змінити: окремий модифікатор (⌘ ⌥ ⌃ ⇧ fn), його ж двічі або комбінацію з ⌘, ⌥ чи ⌃. Esc — скасувати.</div><div class="sdiv"></div>
+    ${srow("waveform", "Автостоп у тиші", toggle(false), true)}${srow("hand", "Клавіші й вставлення в інших програмах", `<span class="glassbtn">Дозволити</span>`)}`;
+  const after = `<div class="sblock"><div class="row">Що робити з текстом</div><div style="margin-top:10px">${seg(AFTER, 0)}</div><div class="scap" style="margin-top:10px">Текст з'явиться там, де стоїть курсор, і залишиться в буфері обміну.</div></div><div class="sdiv"></div>
+    ${srow("speaker", "Звуковий сигнал", toggle(true), true)}${srow("menubar", "Показувати в рядку меню", toggle(true))}`;
+  const lang = `${srow("textformat", "Мова інтерфейсу", popup("Як у системі · Українська"), true)}${srow("globe", "Мова мовлення", popup("Автоматично"))}<div class="scap" style="padding:2px 14px 12px">Підсумки мітингів пишуться мовою самої розмови.</div>`;
+  const meet = `${srow("sparkles", "Підсумок і назва мітингу", toggle(true), true)}<div class="scap" style="padding:12px 14px">Підсумок пише модель Apple прямо на цьому Mac, без інтернету. Мітинг видно в острівці біля вирізу.</div>`;
+  const agents = `${srow("link", "Доступ агентів до історії", toggle(true), true)}<div class="scap" style="padding:12px 14px">Агент може читати ваші диктування й мітинги — лише читати, змінити нічого не може. Текст записів побачить модель агента.</div><div class="sdiv"></div><div class="disclose">Як підключити агента<span class="grow"></span><span style="color:var(--t2)">${ic("chevr", 11, 2.4, expanded ? "transform:rotate(90deg)" : "")}</span></div>${expanded ? agentSetup() : ""}`;
+  const recog = `${srow("mic", "Мікрофон", popup("Автоматично · MacBook Pro Microphone"), true)}${srow("alignleft", "Розділові знаки автоматично", toggle(true), true)}${srow("lock", "Обробка на комп'ютері", `<span class="check">${ic("check", 14, 2.6)}</span>`)}
+    <div style="padding:2px 14px 14px 52px">${modelCard("cur", "ready")}</div><div style="text-align:right;padding:0 14px 12px;font-size:13px;color:var(--t2)">Видалити модель з диска</div>`;
+  const body = `<div class="stitle">Налаштування</div><div class="sscroll"${expanded ? ' data-scroll-to="agents"' : ""}><div style="max-width:660px;margin:0 auto">${group("Запис", rec)}${group("Після диктування", after)}${group("Мова", lang)}${group("Мітинги", meet)}<div data-anchor="agents">${group("Агенти (MCP)", agents)}</div>${group("Розпізнавання", recog)}</div></div>`;
+  return win("cur", { w: 600, h: 680, body });
+}
+function settingsNew(id, tab = "gen", capture = false, expanded = false) {
+  const tabs = [["gen", "gear", "Загальне"], ["keys", "keyboard", "Клавіші"], ["meet", "people", "Мітинги"], ["agents", "link", "Агенти"], ["recog", "waveform", "Розпізнавання"]];
+  const tabBar = `<div class="stabs rel" role="tablist" aria-label="Розділи налаштувань" data-tabs="${id}">${tabs.map(([k, i, l]) => `<button type="button" role="tab" id="${id}-tab-${k}" aria-controls="${id}-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" class="${k === tab ? "on" : ""}" data-tab="${k}">${ic(i, 18, 1.7)}${l}</button>`).join("")}${P(13)}</div>`;
+  const gen = `${group("Запис", `<div class="sblock"><div class="row">Режим запису<span style="width:260px">${seg([["tap", "Натиснути"], ["hand", "Утримувати"]], 0, { sm: true })}</span></div><div class="scap" style="margin-top:8px">Натисніть кнопку або Правий ⌘, щоб почати, і ще раз — щоб зупинити.</div></div><div class="sdiv"></div>${srow("waveform", "Автостоп у тиші", toggle(false))}`)}
+    ${group("Після диктування", `<div class="sblock"><div class="row">Що робити з текстом</div><div style="margin-top:10px">${seg(AFTER, 0, { sm: true })}</div><div class="scap" style="margin-top:8px">Текст з'явиться там, де стоїть курсор, і залишиться в буфері обміну.</div></div><div class="sdiv"></div>${srow("speaker", "Звуковий сигнал", toggle(true), true)}${srow("menubar", "Показувати в рядку меню", toggle(true))}`)}
+    ${group("Мова", `${srow("textformat", "Мова інтерфейсу", popup("Як у системі · Українська"), true)}${srow("globe", "Мова мовлення", popup("Автоматично"), false, "Підсумки мітингів — мовою розмови")}`)}`;
+  const keys = `${group("Гарячі клавіші", `${srow("keyboard", "Диктування", capture ? `<span class="capture">Натисніть клавішу…</span>` : SC.dict(), true)}${srow("clock", "Швидка історія", SC.hist(), true)}${srow("clip", "Вставити останнє", SC.last(), true)}${srow("people", "Мітинг", SC.meet())}`)}
+    <div class="scap" style="padding:0 14px 16px">Натисніть на клавіші, щоб змінити: окремий модифікатор (⌘ ⌥ ⌃ ⇧ fn), його ж двічі або комбінацію з ⌘, ⌥ чи ⌃. Esc — скасувати.</div>
+    ${group("Дозвіл", `<div class="rel">${srow("hand", "Вставка в інших програмах", `<span class="glassbtn">Дозволити</span>`, false, "Гарячі клавіші й автоматична вставка")}${P(6)}</div>`)}`;
+  const meet = `${group("Мітинги", `${srow("sparkles", "Підсумок і назва мітингу", toggle(true))}<div class="scap" style="padding:0 14px 12px 52px">Пише модель Apple прямо на цьому Mac, без інтернету. Мітинг, що йде, видно в острівці біля вирізу.</div>`)}`;
+  const agents = `${group("Агенти (MCP)", `${srow("link", "Доступ агентів до історії", toggle(true))}<div class="scap" style="padding:0 14px 12px 52px">Агент може читати ваші диктування й мітинги — лише читати. Текст записів побачить модель агента.</div><div class="sdiv"></div><div class="disclose">Як підключити агента<span class="grow"></span><span style="color:var(--t2)">${ic("chevr", 11, 2.4, expanded ? "transform:rotate(90deg)" : "")}</span></div>${expanded ? agentSetup() : ""}`)}`;
+  const recog = `${group("Розпізнавання", `${srow("mic", "Мікрофон", popup("Автоматично · MacBook Pro Microphone"), true)}${srow("alignleft", "Розділові знаки автоматично", toggle(true))}`)}
+    ${group("Модель", `<div style="padding:12px">${modelCard("new", "ready")}</div><div style="text-align:right;padding:0 14px 12px;font-size:12px;color:var(--t2)">Видалити модель з диска</div>`)}`;
+  const panels = { gen, keys, meet, agents, recog };
+  const body = `<div class="stitle">Налаштування</div>${tabBar}<div class="sscroll" style="padding-top:16px"><div style="max-width:660px;margin:0 auto">${Object.entries(panels).map(([k, h]) => `<div class="spanel${k === tab ? " on" : ""}" role="tabpanel" id="${id}-${k}" aria-labelledby="${id}-tab-${k}" data-panel="${id}-${k}">${h}</div>`).join("")}</div></div>`;
+  return win("new", { w: 600, h: 680, body });
+}
+
+/* ---------- Onboarding ---------- */
+function onbStage(v, card) {
+  return `<div class="win app v-${v}" style="width:900px;height:620px;display:grid;place-items:center">${ambient(v)}<div class="lights"><i></i><i></i><i></i></div><div style="position:relative;z-index:1">${card}</div></div>`;
+}
+function onb(v, step, sub = "fresh") {
+  const foot = (btns) => `<div class="onb-foot"><div class="dots">${[0, 1, 2].map((i) => `<i class="${i === step ? "on" : ""}"></i>`).join("")}</div><div style="display:flex;gap:8px">${btns}</div></div>`;
+  let body;
+  if (step === 0) {
+    const feats = v === "cur"
+      ? [["Одна кнопка", "Натисніть або утримуйте — і говоріть."], ["Живий текст", "Слова з'являються, поки ви говорите."], ["Приватно", "Розпізнавання прямо на комп'ютері."]]
+      : [["Живий текст", "Слова з'являються, поки ви говорите.", "waveform"], ["Мітинги", "Запис дзвінка, підсумок і задачі.", "people", true], ["Приватно", "Розпізнавання прямо на цьому Mac.", "lock"]];
+    body = `<div style="height:220px;display:grid;place-items:center;margin:-10px 0">${recButton(false).replace('class="rb"', 'class="rb" style="width:120px;height:120px"')}</div>
+      <div class="hero">Слово</div><div class="lead">Говоріть природно — текст з'явиться за мить.</div>
+      <div class="feats">${feats.map(([t, s, i, pin]) => `<div class="feat"><b>${i ? `<span style="color:${pin ? "var(--meet)" : "var(--t2)"}">${ic(i, 13, 2)}</span>` : ""}${t}</b><span>${s}</span>${pin ? P(15) : ""}</div>`).join("")}</div>
+      ${foot(`<span class="pearl">Почати</span>`)}`;
+  } else if (step === 1) {
+    const done = `<span class="check">${ic("check", 14, 2.6)}</span>`;
+    const micAcc = sub === "fresh" ? `<span class="glassbtn">Дозволити</span>` : done;
+    const axAcc = sub === "ready" ? done : `<span class="glassbtn">Дозволити</span>`;
+    const acc = v === "cur"
+      ? srow("keyboard", "Гарячі клавіші в інших програмах", axAcc)
+      : `<div class="rel">${srow("hand", "Вставка в інших програмах", axAcc, false, "Гарячі клавіші й автоматична вставка")}${P(6)}</div>`;
+    body = `<div class="micbig">${ic("mic", 28, 1.5)}</div><h2 style="margin-top:16px">Дозвольте Слову вас почути</h2>
+      <div class="p">Ми слухаємо лише тоді, коли ви натискаєте кнопку або Правий ⌘. Мову розпізнає модель Parakeet прямо на комп'ютері — нічого не надсилається.</div>
+      <div class="permcard">${srow("mic", "Мікрофон", micAcc, true)}${acc}</div>
+      <div style="width:100%;margin-top:10px;text-align:left">${modelCard(v, { fresh: "none", dl: "dl", ready: "ready" }[sub], false)}</div>
+      <div style="margin-top:12px;font-size:12px;color:var(--t2)">Змінити доступ можна будь-коли в системних параметрах.</div>
+      ${foot(`<span class="glassbtn big">Не зараз</span><span class="pearl">Далі</span>`)}`;
+  } else {
+    body = `<h2>Як вам зручніше записувати?</h2><div style="margin-top:6px;font-size:14px;color:var(--t2)">Змінити режим можна будь-коли в налаштуваннях.</div>
+      <div style="height:220px;display:grid;place-items:center">${recButton(true).replace('class="rb live"', 'class="rb live" style="width:110px;height:110px"')}</div>
+      <div style="font-size:17px;font-weight:600">Натиснути й говорити</div>
+      <div style="margin-top:4px;font-size:14px;color:var(--t2);max-width:420px;min-height:40px">Натисніть кнопку або Правий ⌘, щоб почати, і ще раз — щоб зупинити.</div>
+      <div style="width:320px;margin-top:14px">${seg([["tap", "Натиснути"], ["hand", "Утримувати"]], 0)}</div>
+      <div class="hint" style="margin-top:14px">Гаряча клавіша ${SC.dict()} працює в тому самому режимі</div>
+      ${foot(`<span class="pearl">Готово</span>`)}`;
+  }
+  return onbStage(v, `<div class="onb">${body}</div>`);
+}
+
+/* ---------- Menu bar menu ---------- */
+function menuStage(v, state) {
+  const dictLive = state === "dict";
+  const meetOn = state === "meet";
+  const proc = state === "proc";
+  const dictBtn = dictLive
+    ? `<div class="mbtn" style="background:rgba(224,115,96,.16);border-color:rgba(224,115,96,.3)"><span class="c" style="background:var(--coralGrad)"><span class="sq"></span></span><span class="tx"><span class="tt">Зупинити диктування</span></span>${SC.dict()}</div>`
+    : `<div class="mbtn"><span class="c">${ic("mic", 12, 2.2)}</span><span class="tx"><span class="tt">Почати диктування</span></span>${SC.dict()}</div>`;
+  let mc, mt, ms;
+  if (meetOn) { mc = `<span class="sq"></span>`; mt = v === "cur" ? "Зупинити мітинг · 12:41" : "Зупинити мітинг"; ms = "● Іде запис · 12:41"; }
+  else if (proc) { mc = `<span class="spin"></span>`; mt = "Записати мітинг"; ms = v === "cur" ? "Попередній ще обробляється — можна почати новий" : "Обробка попереднього…"; }
+  else { mc = ic("people", 12, 2.2); mt = "Записати мітинг"; ms = "Мікрофон і звук дзвінка"; }
+  const meetBtn = `<div class="mbtn meet${meetOn ? " on" : ""}"><span class="c">${mc}</span><span class="tx"><div class="tt">${mt}</div><div class="s2">${ms}</div></span>${SC.meet()}${(proc || meetOn) && v === "new" ? P(16) : ""}</div>`;
+  const status = dictLive ? `<span class="d"></span>Запис · 0:07` : "Parakeet · готово";
+  const menu = `<div class="menu" style="top:36px;right:14px"><div class="mh">Слово<span class="st">${status}</span></div>${dictBtn}${meetBtn}<div class="msep"></div>
+    <div class="mitem">Відкрити Слово</div><div class="mitem">Історія<span class="grow"></span>${SC.hist()}</div><div class="mitem hov">Налаштування…</div><div class="mitem">Вийти зі Слова</div></div>`;
+  return `<div class="desk app v-${v}" style="width:420px;height:400px"><div class="mbar"><b></b><span>Finder</span><span>Файл</span><span>Правка</span><span class="grow"></span><span class="sel">${ic(dictLive ? "tap" : "waveform", 15, 2)}</span><span>${ic("search", 13, 2)}</span><span>Пн 1 груд. 14:32</span></div>${menu}</div>`;
+}
+
+/* ---------- Island ---------- */
+function islandStage(v, kind, h) {
+  const accent = "var(--rec)";
+  const meet = "var(--meet)";
+  const bars = (c) => `<span class="ib">${[.4, .7, 1, .8, .55, .9, .5].map((x, i) => `<i style="height:${Math.round(3 + 11 * x)}px;background:${c};animation-delay:${-i * .13}s"></i>`).join("")}</span>`;
+  const stop = (c) => `<span class="istop"><i style="background:${c}"></i></span>`;
+  let w = 362, ht = 32, lead = "", trail = "", panel = "", radius = 12;
+  if (kind === "dict") { lead = `<span style="width:7px;height:7px;border-radius:50%;background:${accent}"></span>${bars(accent)}`; trail = `<span class="iclock">0:07</span>${stop(accent)}`; }
+  if (kind === "paused") { lead = `<span style="color:var(--amber);display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600">${ic("pause", 9, 2)}Пауза</span>`; trail = `<span class="iclock" style="color:var(--amber)">0:21</span>${stop(accent)}`; }
+  if (kind === "trans") { lead = `<span class="spin"></span>`; trail = `<span style="font-size:11px;font-weight:500;color:var(--t3)">Розпізнаю</span>`; }
+  if (kind === "done") { lead = `<span style="color:var(--ok)">${ic("check", 12, 3)}</span>`; trail = `<span style="font-size:11px;font-weight:500;color:var(--t3)">Вставлено</span>`; }
+  if (kind === "meetproc") { lead = `<span class="spin" style="width:10px;height:10px;border-width:1.5px"></span><span style="font-size:11px;font-weight:600;color:${meet}">Мітинг</span>`; trail = `<span class="iclock">обробка</span>`; }
+  const noNotch = kind === "nonotch";
+  if (noNotch) { lead = `<span style="width:7px;height:7px;border-radius:50%;background:${accent}"></span>${bars(accent)}`; trail = `<span class="iclock">0:07</span>${stop(accent)}`; w = 172; }
+  if (kind === "meet" || kind === "meetx") { lead = `<span style="width:7px;height:7px;border-radius:50%;background:${meet}"></span><span style="font-size:11px;font-weight:600;color:${meet}">Мітинг</span>`; trail = `<span class="iclock">12:41</span>${stop(meet)}`; }
+  if (kind === "dictx") {
+    lead = `<span style="width:7px;height:7px;border-radius:50%;background:${accent}"></span>${bars(accent)}`; trail = `<span class="iclock">0:07</span>${stop(accent)}`;
+    w = 470; ht = 332; radius = 26;
+    const recentLabel = v === "cur" ? "ОСТАННІ — КЛІК, ЩОБ ВСТАВИТИ" : "ОСТАННІ · КЛІК — ВСТАВИТИ";
+    panel = `<div class="ipanel"><div class="iwell">Скинь, будь ласка, Андрію посилання на макети й нагадай про дедлайн у <span style="opacity:.45">п'ятницю</span></div>
+      <div class="iacts"><span class="iact">${ic("x", 13, 2.4)}Скасувати</span><span class="iact">${ic("pause", 13, 2)}Пауза</span><span class="iact" style="color:${accent};background:color-mix(in srgb, ${accent} 16%, transparent)">${ic("ret", 13, 2.2)}Готово</span></div>
+      <div class="irecent-l rel" style="display:inline-block;align-self:flex-start">${recentLabel}${v === "new" ? P(17) : ""}</div>
+      <div class="irecent"><span>${DICT}</span><time>14:32</time></div><div class="irecent"><span>Нагадування: оновити сертифікати на стейджингу до п'ятниці</span><time>13:05</time></div><div class="irecent"><span>Планування релізу 2.4</span><time>11:00</time></div></div>`;
+  }
+  if (kind === "meetx") {
+    w = 470; ht = 362; radius = 26;
+    const focus = v === "cur" ? "#4B5AA8" : "var(--meet)";
+    const stopTint = v === "cur" ? "#9FB9EF" : "var(--meet)";
+    panel = `<div class="ipanel"><div class="imeters"><span class="m">Я<b><i style="width:60%;background:var(--coralL)"></i></b></span><span class="m">Співрозмовники<b><i style="width:35%;background:var(--meet)"></i></b></span><span class="grow"></span>наживо · ~12 с затримки</div>
+      <div class="iwell c"><div class="cv"><span class="w">Співрозмовник 2</span><span class="x">Так, лишилось два скрипти. Я б не ризикував у середу.</span></div><div class="cv-mark">${ic("starf", 11, 2)}12:04 — важливий момент</div><div class="cv"><span class="w me">Я</span><span class="x">Добре. Тоді четвер — реліз, середа — демо на стейджингу.</span></div><div class="cv-note">${ic("pencil", 11, 2)}19:12 — Уточнити в клієнта, чи четвер ок</div></div>
+      <div class="inote rel" style="box-shadow:inset 0 0 0 1px ${focus}">${ic("pencil", 11, 2)}Пишіть нотатку — Enter, щоб додати${v === "new" ? P(17) : ""}</div>
+      <div class="iacts"><span class="iact">${ic("mic", 13, 2)}Мій мікрофон</span><span class="iact">${ic("pause", 13, 2)}Пауза</span><span class="iact">${ic("star", 13, 2)}Позначити</span><span class="iact" style="color:${stopTint};background:rgba(141,180,242,.16)">${ic("stop", 13, 2)}Зупинити</span></div></div>`;
+  }
+  const isl = `<div class="island" style="width:${w}px;height:${ht}px;${noNotch ? "top:4px;border-radius:12px" : `border-radius:0 0 ${radius}px ${radius}px`}"><div class="bar"><span class="side">${lead}</span><span class="mid"></span><span class="side">${trail}</span></div>${panel}</div>`;
+  return `<div class="desk app v-${v}" style="width:560px;height:${h}px"><div class="mbar" style="height:32px"><b></b><span>Telegram</span><span>Файл</span><span class="grow"></span><span>Пн 1 груд. 14:32</span></div>${noNotch ? "" : '<div class="notch"></div>'}${isl}</div>`;
+}
+
+/* ---------- Quick picker ---------- */
+function pickerStage(v) {
+  const rows = [
+    { t: DICT, m: "14:32 · 0:14", sel: true },
+    { t: "Нагадування: оновити сертифікати на стейджингу до п'ятниці", m: "13:05 · 0:09" },
+    { t: "Планування релізу 2.4", m: "11:00 · 37:12", meet: true },
+    { t: "Чернетка листа до бухгалтерії щодо рахунків за листопад", m: "Вчора · 1:02" },
+    { t: "Синк з дизайном: онбординг", m: "Вчора · 52:08", meet: true },
+    { t: "Купити батарейки для миші", m: "Вчора · 0:09" }
+  ].map((r) => `<div class="prow${r.sel ? " sel" : ""}">${r.meet ? `<span class="mi">${ic("people", 12, 2.4)}</span>` : ""}<div class="tx"><div class="t">${esc(r.t)}</div><div class="m">${r.m}</div></div>${r.sel ? `<span class="hl">Вставити</span>${kc("↩")}` : ""}</div>`).join("");
+  const p = `<div class="picker" style="top:52px"><div class="psearch">${ic("clock", 18, 1.8)}<span class="grow">Пошук в історії</span>${SC.hist()}</div><div class="psep"></div>${rows}<div class="pfoot"><span>${kc("↑ ↓")}вибрати</span><span>${kc("↩")}вставити</span><span>${kc("⌘C")}скопіювати</span><span class="grow"></span><span>${kc("esc")}закрити</span></div>${v === "new" ? P(1) : ""}</div>`;
+  return `<div class="desk app v-${v}" style="width:700px;height:540px"><div class="mbar"><b></b><span>Notes</span><span>Файл</span><span class="grow"></span><span>Пн 1 груд. 14:32</span></div>${p}</div>`;
+}
+
+/* ---------- Toasts ---------- */
+function toastWin(v, kind) {
+  const t = kind === "ok"
+    ? (v === "cur"
+      ? `<span class="toast"><span class="ti">${ic("check", 10, 3.4)}</span>Скопійовано · ⌘V, щоб вставити</span>`
+      : `<span class="toast rel"><span class="ti ok">${ic("check", 11, 3.2)}</span>Скопійовано · ⌘V, щоб вставити${P(5)}</span>`)
+    : (v === "cur"
+      ? `<span class="toast"><span class="ti">${ic("check", 10, 3.4)}</span>Не вдалося підсумувати мітинг</span>`
+      : `<span class="toast rel"><span class="ti err">${ic("warn", 11, 2.4)}</span>Не вдалося підсумувати мітинг${P(5)}</span>`);
+  return `<div class="win app v-${v}" style="width:900px;height:120px;border-bottom:0;border-radius:12px 12px 0 0;-webkit-mask-image:linear-gradient(#000 55%, transparent);mask-image:linear-gradient(#000 55%, transparent)">${ambient(v)}<div class="lights"><i></i><i></i><i></i></div><div class="wbody">${topBar(v, "history")}</div><div style="position:absolute;z-index:3;top:16px;left:0;right:0;display:flex;justify-content:center">${t}</div></div>`;
+}
+
+/* ---------- Foundations ---------- */
+function foundations(v) {
+  if (v === "cur") {
+    const hex = ["151922", "EEF1F7", "9AA3B2", "C3CAD6", "F4F6FA", "DCE1EA", "E07360", "F08A76", "E0705C", "C9573F", "F29A8A", "F0806A", "FFCDC3", "3B5378", "2B4468", "2E3648", "1C222E", "8DB4F2", "9FB9EF", "4B5AA8", "C9D3FF", "E2E6FF", "FFCF6B", "3A2E16", "7FD49B", "74CDB6", "BFA5F5", "EBC676", "F29BC4", "FF453A", "FFB340", "F2F2F2", "14161C", "15171D", "1A1C22", "16181E", "0D0F13", "121419", "0F1116", "202634", "252831", "22252C", "252C3A", "2E3646", "1A202C", "788296", "D6DAE3", "111113"];
+    const sizes = [9, 10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 15, 16, 17, 18, 19, 20, 24, 26, 28, 30, 34, 40];
+    const radii = [4, 7, 9, 10, 11, 12, 14, 16, 18, 22, 24, 26, 28];
+    return `<div class="found app v-cur"><div><h4>Кольори в коді (Theme, Views, Models) · ${hex.length}</h4><div class="sw">${hex.map((h) => `<span title="#${h}" style="background:#${h}"></span>`).join("")}</div></div>
+      <div><h4>Розміри тексту · ${sizes.length}</h4><div class="typescale">${sizes.map((s) => `<span style="font-size:${s}px">Аа<span class="n">${s}</span></span>`).join("")}</div></div>
+      <div><h4>Радіуси · ${radii.length}</h4><div class="radii">${radii.map((r) => `<span style="border-radius:${r}px">${r}</span>`).join("")}</div></div>
+      <div><h4>Поверхні: дві родини</h4><div class="surf"><div style="background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 24px rgba(0,0,0,.4)">скло · .glass()</div><div style="background:#14161C;border:1px solid rgba(255,255,255,.09)">графіт · меню</div><div style="background:#15171D">графіт · HUD</div><div style="background:#1A1C22">кнопки острівця</div></div></div></div>`;
+  }
+  const tok = [["ink", "#12151C"], ["text", "#ECEFF5"], ["text2", "#9AA3B2"], ["text3", "#C3CAD6"], ["coral", "#E8735E"], ["coralText", "#F29A8A"], ["coralGradient", "linear-gradient(#F08A76, #E0705C, #C9573F)"], ["meeting", "#8DB4F2"], ["amber", "#FFCF6B"], ["lilac", "#C9D3FF"], ["ok", "#7FD49B"], ["float", "#15181F"], ["well", "#0E1015"]];
+  const scale = [[11, "caption"], [12, "meta"], [13, "control"], [15, "body"], [17, "reading"], [22, "title"], [30, "live"], [40, "hero"]];
+  return `<div class="found app v-new"><div class="rel"><h4>Токени · ${tok.length} + поверхні</h4><div class="sw named">${tok.map(([n, h]) => `<span><i style="background:${h}"></i>${n}</span>`).join("")}</div>${P(1)}</div>
+    <div class="rel"><h4>Шкала тексту · ${scale.length}</h4><div class="typescale">${scale.map(([s, n]) => `<span style="font-size:${s}px">Аа<span class="n">${s} ${n}</span></span>`).join("")}</div>${P(2)}</div>
+    <div class="rel"><h4>Радіуси · 4 і капсула</h4><div class="radii">${[6, 10, 14, 20, 999].map((r) => `<span style="border-radius:${r}px">${r === 999 ? "◖◗" : r}</span>`).join("")}</div>${P(3)}</div>
+    <div class="rel"><h4>Поверхні: одна родина</h4><div class="surf"><div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">surface1 · картки</div><div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)">surface2 · кнопки</div><div style="background:rgba(255,255,255,.11)">surface3 · вибраний рядок</div><div style="background:#15181F;border:1px solid rgba(255,255,255,.12)">float · меню, HUD</div></div>${P(4)}</div></div>`;
+}
+
+/* ---------- Board ---------- */
+const SCREENS = [
+  { id: "found", title: "Основи", what: "Кольори, шрифти, радіуси й поверхні, які зараз розкидані по коду, і пропонована система.", states: [["", (v) => foundations(v)]] },
+  { id: "record", title: "Головне вікно · Запис", what: "Вікно 900×620 (мінімум 860×560) з прихованим рядком заголовка. Вкладки «Запис» та «Історія» стоять у рядку заголовка, шестерня відкриває окреме вікно налаштувань. Показано режим «Натиснути»; у режимі «Утримувати» підказки звучать «Утримуйте і говоріть» і «Відпустіть, щоб завершити».", states: [
+    ["Перший запуск, ще жодного запису", (v) => recordScreen(v, "first")],
+    ["Спокій, останній запис", (v) => recordScreen(v, "idle")],
+    ["Старт: вмикаю мікрофон", (v) => recordScreen(v, "mic")],
+    ["Іде диктування", (v) => recordScreen(v, "live")],
+    ["Розпізнаю", (v) => recordScreen(v, "trans")],
+    ["Іде мітинг (запущено з меню або клавішами)", (v) => recordScreen(v, "meet")],
+    ["Мінімальна ширина вікна, 860", (v) => recordScreen(v, "idle", 860)]] },
+  { id: "history", title: "Головне вікно · Історія", what: "Список на 280 px і деталь праворуч. Стрілки ↑↓ гортають, ↩ вставляє, ⌘C копіює, ⌘F переходить у пошук.", states: [
+    ["Порожня історія", (v) => historyScreen(v, "empty")],
+    ["Диктування", (v) => historyScreen(v, "dict")],
+    ["Нерозпізнаний запис", (v) => historyScreen(v, "fail")],
+    ["Мітинг · Підсумок", (v) => historyScreen(v, "sum")],
+    ["Мітинг · Розмова (рядок під курсором, пишу коментар)", (v) => historyScreen(v, "conv")]] },
+  { id: "settings", title: "Вікно налаштувань", what: "Окреме вікно 600×680 (⌘,). У поточному вигляді його можна прокрутити, у покращеному вкладки клікаються і перемикаються стрілками.", states: [
+    ["Відкрито", (v, k) => (v === "cur" ? settingsCur() : settingsNew("s" + k, "gen"))],
+    ["Зміна клавіші (запис нової комбінації)", (v, k) => (v === "cur" ? settingsCur(true) : settingsNew("s" + k, "keys", true))],
+    ["Агенти · «Як підключити агента» розгорнуто", (v, k) => (v === "cur" ? settingsCur(false, true) : settingsNew("s" + k, "agents", false, true))]] },
+  { id: "onboarding", title: "Онбординг", what: "Три кроки в головному вікні 900×620 при першому запуску: вітання, доступ і модель, режим запису.", states: [
+    ["Крок 1 · Вітання", (v) => onb(v, 0)],
+    ["Крок 2 · Перший запуск: дозволів і моделі ще немає", (v) => onb(v, 1, "fresh")],
+    ["Крок 2 · Мікрофон дозволено, модель завантажується", (v) => onb(v, 1, "dl")],
+    ["Крок 2 · Усе дозволено, модель готова", (v) => onb(v, 1, "ready")],
+    ["Крок 3 · Режим", (v) => onb(v, 2)]] },
+  { id: "menu", title: "Меню в рядку меню", what: "Вікно-меню 340 px на графітовому фоні. Іконка в рядку меню показує, чи йде диктування.", states: [
+    ["Спокій", (v) => menuStage(v, "idle")],
+    ["Іде диктування", (v) => menuStage(v, "dict")],
+    ["Іде мітинг", (v) => menuStage(v, "meet")],
+    ["Попередній мітинг обробляється", (v) => menuStage(v, "proc")]] },
+  { id: "island", title: "Острівець біля вирізу", what: "Чорна форма, що виростає з вирізу; на екрані без вирізу це пігулка під верхнім краєм. Клік по смузі відкриває панель. Зі смуги запис зупиняє тільки маленька кнопка стоп, у відкритій панелі є «Готово» і «Зупинити».", states: [
+    ["Диктування · згорнуто", (v) => islandStage(v, "dict", 60)], ["Пауза", (v) => islandStage(v, "paused", 60)], ["Розпізнаю", (v) => islandStage(v, "trans", 60)], ["Готово", (v) => islandStage(v, "done", 60)],
+    ["Екран без вирізу", (v) => islandStage(v, "nonotch", 60)],
+    ["Диктування · відкрито", (v) => islandStage(v, "dictx", 360)], ["Мітинг · згорнуто", (v) => islandStage(v, "meet", 60)], ["Мітинг · обробка після зупинки", (v) => islandStage(v, "meetproc", 60)], ["Мітинг · відкрито", (v) => islandStage(v, "meetx", 390)]] },
+  { id: "picker", title: "Швидка історія (Правий ⇧)", what: "Плаваюча панель 640 px над будь-якою програмою. Без записів показує «Історія поки порожня», без збігів — «Нічого не знайдено».", states: [["", (v) => pickerStage(v)]] },
+  { id: "toast", title: "Тости", what: "Одна капсула за раз, 16 pt від верху головного вікна або вікна налаштувань.", states: [["Успіх · верх головного вікна 900 (фрагмент)", (v) => toastWin(v, "ok")], ["Помилка · верх головного вікна 900 (фрагмент)", (v) => toastWin(v, "err")]] }
+];
+
+function noteCard(f) {
+  const pr = ["", "висока", "середня", "низька"][f.prio];
+  return `<div class="note"><div class="nh"><span class="nb">${f.n}</span>${f.title}<span class="prio p${f.prio}">${pr}</span></div><div class="why">${f.why}</div><div class="fix">${f.fix}</div><div class="where">${f.where.map((w) => `<code>${w}</code>`).join("")}</div></div>`;
+}
+
+function render() {
+  const board = document.getElementById("board");
+  let html = "", k = 0;
+  for (const s of SCREENS) {
+    const states = s.states.map(([label, fn]) => {
+      k++;
+      return `<div class="state">${label ? `<h3>${label}</h3>` : ""}<div class="pair"><div class="col cur"><div class="lab">Зараз</div><div class="scroller">${fn("cur", k)}</div></div><div class="col new"><div class="lab">Покращено</div><div class="scroller">${fn("new", k)}</div></div></div></div>`;
+    }).join("");
+    const notes = F.filter((f) => f.scr === s.id);
+    const extra = s.id === "picker" ? `<div class="notes"><div class="note"><div class="nh">Без окремих змін</div><div class="why">Окремих правок немає. Мітка 1 показує, що сюди доходять лише загальні зміни 1–4: заливка float, радіус 20, назва в рядку 15 medium, вибраний рядок surface3.</div></div></div>` : "";
+    html += `<section class="screen" id="${s.id}"><h2>${s.title}</h2><p class="what">${s.what}</p><div class="states">${states}</div>${notes.length ? `<div class="notes">${notes.map(noteCard).join("")}</div>` : extra}</section>`;
+  }
+  const rows = [...F].sort((a, b) => a.prio - b.prio || a.n - b.n).map((f) => `<tr><td><span class="nb">${f.n}</span></td><td><span class="prio p${f.prio}">${["", "висока", "середня", "низька"][f.prio]}</span></td><td><b>${f.title}</b><div class="why">${f.fix}</div></td><td>${f.where.map((w) => `<code>${w}</code>`).join(" ")}</td></tr>`).join("");
+  html += `<section class="screen" id="todo"><h2>Що змінити в апці</h2><p class="what">Усі ${F.length} змін, відсортовані за пріоритетом. Почати варто з п. 1: токени роблять решту правок дрібними й механічними.</p><div class="tablewrap"><table class="todo"><thead><tr><th>#</th><th>Пріоритет</th><th>Зміна</th><th>Де в коді</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  board.innerHTML = html;
+  document.getElementById("toc").innerHTML = [...SCREENS.map((s) => [s.id, s.title]), ["todo", "Що змінити в апці"]].map(([id, t]) => `<a href="#${id}">${t}</a>`).join("");
+}
+
+render();
+
+function selectTab(tab, focus) {
+  const bar = tab.closest(".stabs");
+  const id = bar.dataset.tabs;
+  bar.querySelectorAll("[role=tab]").forEach((b) => {
+    const on = b === tab;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll(`[data-panel^="${id}-"]`).forEach((p) => p.classList.toggle("on", p.dataset.panel === `${id}-${tab.dataset.tab}`));
+  if (focus) tab.focus();
+}
+
+document.addEventListener("click", (e) => {
+  const tab = e.target.closest(".stabs [role=tab]");
+  if (tab) { selectTab(tab, false); return; }
+  const vb = e.target.closest("[data-view]");
+  if (vb) {
+    document.body.classList.remove("view-pair", "view-cur", "view-new");
+    document.body.classList.add("view-" + vb.dataset.view);
+    document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b === vb)));
+    return;
+  }
+  const pb = e.target.closest("[data-pins]");
+  if (pb) {
+    document.body.classList.toggle("pins-off", pb.dataset.pins === "off");
+    document.querySelectorAll("[data-pins]").forEach((b) => b.setAttribute("aria-pressed", String(b === pb)));
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  const tab = e.target.closest && e.target.closest(".stabs [role=tab]");
+  if (!tab) return;
+  const tabs = [...tab.closest(".stabs").querySelectorAll("[role=tab]")];
+  const i = tabs.indexOf(tab);
+  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  selectTab(tabs[(next + tabs.length) % tabs.length], true);
+});
+
+document.querySelectorAll("[data-scroll-to]").forEach((box) => {
+  const target = box.querySelector(`[data-anchor="${box.dataset.scrollTo}"]`);
+  if (target) box.scrollTop = target.offsetTop - box.offsetTop - 14;
+});
+
+const boardHead = document.querySelector(".board-head");
+const setHeadHeight = () => document.documentElement.style.setProperty("--head-h", boardHead.offsetHeight + "px");
+setHeadHeight();
+window.addEventListener("resize", setHeadHeight);
+</script>
+</body>
+</html>
